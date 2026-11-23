@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Reportes - Clínica SPA</title>
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+  <div class="d-flex" style="min-height: 100vh;">
+    <nav class="sidebar text-white p-3" style="width: 240px;">
+      <h5 class="mb-3">Clínica SPA</h5><hr>
+      <ul class="nav flex-column" id="sidebar-nav"></ul><hr>
+      <p class="small mb-2" id="usuario-actual"></p>
+      <button class="btn btn-outline-light w-100" id="btn-logout">Cerrar sesión</button>
+    </nav>
+    <main class="flex-grow-1 p-4">
+      <h2>Reportes</h2>
+      <div class="row mt-3">
+        <div class="col-md-4 mb-3"><button class="btn btn-outline-primary w-100" data-rep="citas">Citas Completas</button></div>
+        <div class="col-md-4 mb-3"><button class="btn btn-outline-primary w-100" data-rep="ingresos">Ingresos por Mes</button></div>
+        <div class="col-md-4 mb-3"><button class="btn btn-outline-primary w-100" data-rep="top">Top Tratamientos</button></div>
+        <div class="col-md-4 mb-3"><button class="btn btn-outline-primary w-100" data-rep="personal">Personal por Área</button></div>
+        <div class="col-md-4 mb-3"><button class="btn btn-outline-primary w-100" data-rep="paquetes">Paquetes Vendidos</button></div>
+      </div>
+
+      <div id="resultado" class="mt-4"></div>
+    </main>
+  </div>
+
+  <script src="../js/bootstrap.bundle.min.js"></script>
+  <script src="../js/data.js"></script>
+  <script src="../js/layout.js"></script>
+  <script src="../js/reportes.js"></script>
+</body>
+</html>

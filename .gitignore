@@ -1,0 +1,20 @@
+# Archivos comprimidos: el código se versiona suelto para que git registre cambios
+*.rar
+*.zip
+*.7z
+
+# Entornos y cachés de Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Configuración local de editores
+.idea/
+.vscode/
+.DS_Store
+
+# Archivos temporales de la app / sistema
+instance/
+*.log

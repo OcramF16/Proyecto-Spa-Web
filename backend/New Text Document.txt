@@ -1,0 +1,7 @@
+Ahora se puede reducir nuevamente la cant fija de personal del area por debajo de la que tiene.
+Al parecer aunque un tratamiento requiera mayor stock al disponible al momento de agendar la cita
+se permite registrar esta, ademas para calcular automaticamente el precio de la cita dice que este debe ser mayor a 0
+cuando el mensaje dice que se deje cero para calcular automaticamente.
+Me parece que la informacion de los materiales y los empleados asignados a los tratamientos no se esta guardando bien, ya que el 
+reporte de empleados que atendieron a cliente muestra bien la informacion para los datos de prueba, pero si son los insertados por mi dice que no hay, 
+ademas de esto en la ventana de editar tratamientos luego de haberlos agregado salen como que no tienen materiales asignados ni personal fijo. 

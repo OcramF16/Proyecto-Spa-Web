@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Personal - Clínica SPA</title>
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+  <div class="d-flex" style="min-height: 100vh;">
+    <nav class="sidebar text-white p-3" style="width: 240px;">
+      <h5 class="mb-3">Clínica SPA</h5><hr>
+      <ul class="nav flex-column" id="sidebar-nav"></ul><hr>
+      <p class="small mb-2" id="usuario-actual"></p>
+      <button class="btn btn-outline-light w-100" id="btn-logout">Cerrar sesión</button>
+    </nav>
+    <main class="flex-grow-1 p-4">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Personal</h2>
+        <button class="btn btn-primary" id="btn-nuevo">+ Nuevo Empleado</button>
+      </div>
+      <div id="mensaje" class="alert d-none"></div>
+      <div class="card shadow-sm"><div class="card-body p-0">
+        <table class="table table-hover mb-0">
+          <thead class="table-light"><tr>
+            <th>Nombre</th><th>Especialidad</th><th>Área</th><th>Distrito</th>
+            <th>Tipo</th><th>Tarifa/h</th><th class="text-end">Acciones</th>
+          </tr></thead>
+          <tbody id="tabla"></tbody>
+        </table>
+      </div></div>
+    </main>
+  </div>
+
+  <div class="modal fade" id="modal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modal-titulo">Nuevo Empleado</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form id="form">
+            <input type="hidden" id="item-id">
+            <div class="row">
+              <div class="col-md-6 mb-3"><label class="form-label">Nombre</label>
+                <input type="text" class="form-control" id="p-nombre" required></div>
+              <div class="col-md-6 mb-3"><label class="form-label">Especialidad</label>
+                <input type="text" class="form-control" id="p-especialidad" required></div>
+              <div class="col-md-4 mb-3"><label class="form-label">Horas/Sem</label>
+                <input type="number" class="form-control" id="p-horas" min="1" required></div>
+              <div class="col-md-4 mb-3"><label class="form-label">DNI (11)</label>
+                <input type="text" class="form-control" id="p-dni" maxlength="11" required></div>
+              <div class="col-md-4 mb-3"><label class="form-label">Teléfono</label>
+                <input type="text" class="form-control" id="p-telefono"></div>
+              <div class="col-md-12 mb-3"><label class="form-label">Dirección</label>
+                <input type="text" class="form-control" id="p-direccion"></div>
+              <div class="col-md-6 mb-3"><label class="form-label">Área</label>
+                <select class="form-select" id="p-area"></select></div>
+              <div class="col-md-6 mb-3"><label class="form-label">Distrito</label>
+                <select class="form-select" id="p-distrito"></select></div>
+              <div class="col-md-6 mb-3"><label class="form-label">Tipo</label>
+                <select class="form-select" id="p-tipo">
+                  <option value="fijo">Fijo</option>
+                  <option value="suplente">Suplente</option>
+                </select></div>
+              <div class="col-md-6 mb-3"><label class="form-label">Tarifa/Hora ($)</label>
+                <input type="number" class="form-control" id="p-tarifa" min="0" step="0.01" required></div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button class="btn btn-primary" id="btn-guardar" disabled>Guardar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="../js/bootstrap.bundle.min.js"></script>
+  <script src="../js/data.js"></script>
+  <script src="../js/layout.js"></script>
+  <script src="../js/personal.js"></script>
+</body>
+</html>
