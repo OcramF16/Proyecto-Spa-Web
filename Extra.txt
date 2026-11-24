@@ -1,0 +1,5 @@
+//Referencias a elementos del HTML
+//Instancia del modal de bootstrap para abrirlo o cerrarlo por JavaScript
+//Para la tabla
+//Limpia la tabla
+//No mostrar el id de la base de datos del cliente

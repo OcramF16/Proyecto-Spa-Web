@@ -1,0 +1,53 @@
+Pestañas
+----------CLIENTES
+		- El teléfono se puede desbordar, es decir, guardar un numero mucho más grande de lo que debería y se 
+		estira con esto la pantalla fuera de la vista..
+		- Para el email en el mensaje de error poner un @example para guiar al usuario.
+		- Al editar el nombre de un cliente no cambia el campo del nombre en la tabla de Citas, ademas en el
+		reporte de citas completas sigue mostrándose el anterior. Puede que suceda en otras ventanas.
+		- Si se elimina el cliente sigue saliendo la cita. Ver como manejar la eliminación de clientes.
+		
+
+----------Área
+		- Se permite reducir la cantidad de personal fijo de un área aunque esta tenga ya asignados más por encima
+		de esa capacidad.
+		- Al igual que con los nombres de clientes si cambia el nombre de un area no se refleja en las demás ventanas.
+		- Manejar un límite máximo de personal en el SPA, metí un número muy grande y se mostró 1e+45
+		- Igual, al eliminar un área debe dar la opción de reasignar al personal que tenía esta 
+		
+
+----------Categorías 
+		- Al crear una categoría y querer insertar un tratamiento con ella no muestra la nueva categoría, puede
+		ser por el mismo problema de que no se guardan los cambios.
+		
+----------Distritos
+		- Al crear un distrito y querer insertar un personal con este no muestra el nuevo distrito para seleccionarlo, 
+		puede ser por el mismo problema de que no se guardan los cambios.
+
+----------Materiales
+		- Debería mostrarse una lista con las unidades de medida reconocidas internacionalmente para cada tipo de
+		material diferenciando líquidos de sólidos. Actualmente se puede escribir lo que sea en las unidades de medida.
+		- El precio admite números irrazonablemente grandes. 
+
+----------Tratamientos
+		- Revisar el calculo de precio del tratamiento por la tarifa del personal (Tambien segun la frecuencia).
+		
+----------Paquetes
+		- El paquete deberia traer obligatoriamente mas de un tratamiento. (Consultar)
+
+----------Personal
+		- Las horas semanales pueden superar el limite de horas reales que tiene una semana
+		- Lo mismo sucede con la tarifa por hora, puede ser exageradamente grande, hay que poner un limite razonable para todos estos campos.
+
+----------Citas
+		- Tal vez deberia haber una confirmacion para cambiar el estado de una cita a realizada y ya no poder revertir el cambio. Veo esto logico. (Consultar)
+		- Revisar que no se agenden citas o se editen para dias ya pasados, asi mismo con la hora.
+		- Revisar el formato de fecha ya que esta en mm/dd/yyyy y para Cuba es mejor el dia delante.
+
+----------Reportes
+		- Revisar y corregir nombre de top tratamientos realizados, verificar que se muestren, ya que actualmente sin el backend y los datos de prueba la cita que
+		hay esta planificada.
+		
+GENERAL
+	- Al recargar las páginas se reinician todos los cambios hechos.
+	-(Los mensajes de confirmación para eliminar salen como una notificación del navegador) 

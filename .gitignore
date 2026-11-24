@@ -1,0 +1,20 @@
+# Backend
+backend/venv/
+backend/__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+
+# Base de datos local (no compartir datos reales)
+backend/SPA.db
+*.db
+*.sqlite
+*.sqlite3
+
+# Configuración personal
+.vscode/
+.idea/
+
+# Sistema
+.DS_Store
+Thumbs.db

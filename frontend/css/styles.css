@@ -1,0 +1,79 @@
+/*Estilos del Login*/
+body{
+    background-color: #f7fbfb;
+    font-family: sans-serif;
+    margin: 0;
+}
+
+.card{
+    border-radius: 12px;
+    border: none;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+h3{
+    color: #2c3e50;
+    font-weight: 600;
+}
+
+.btn-primary{
+    background-color: #2d8a8a;
+    border-color: #3498db;
+}
+
+.btn-primary:hover{
+    background-color: #2980b9;
+    border-color: hsl(204, 64%, 44%);
+}
+
+.btn-primary:disabled{
+    background-color: #95a5a6;
+    border-color: #95a5a6;
+    cursor: not-allowed;
+}
+
+/*Esto es para los estilos del dashboard Anthony*/
+.sidebar{
+    background-color: #2d8a8a;
+    min-height: 100vh;
+    color: #ecf0f1;
+}
+
+.sidebar h5{
+    color: #ecf0f1;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+.sidebar .nav-link{
+    color: #ecf0f1 !important;
+    border-radius: 6px;
+    margin-bottom: 4px;
+    padding: 8px 12px;
+    transition: background-color 0.2s ease;
+}
+
+.sidebar .nav-link:hover,
+.sidebar .nav-link.active{
+    background-color: #1f5c5c;
+    color: #ffffff !important;
+}
+
+.sidebar .btn-outline-light{
+    color: #ffffff;
+    border-color: #ffffff;
+}
+
+.sidebar .btn-outline-light:hover{
+    background-color: #ffffff;
+    color: #2c3e50;
+}
+
+.sidebar hr{
+    border-color: rgba(255, 255, 255, 0.2);
+    opacity: 1;
+}
+
+.sidebar .small{
+    color: #bdc3c7;
+}
