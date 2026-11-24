@@ -1,96 +1,138 @@
+// Reportes desde la BD (≥2 tablas) con exportación PDF y notificación por correo.
+const selectReporte = document.getElementById('reporte');
+const zonaFiltros = document.getElementById('filtros');
 const resultado = document.getElementById('resultado');
+const btnEjecutar = document.getElementById('btn-ejecutar');
+const btnPdf = document.getElementById('btn-pdf');
+const btnCorreo = document.getElementById('btn-correo');
+const inputCorreo = document.getElementById('correo-destino');
+const mensajeReporte = document.getElementById('mensaje-reporte');
 
-function tabla(titulo, columnas, filas) {
-  let html = `<h4>${titulo}</h4><table class="table table-sm table-bordered table-striped">
-    <thead class="table-dark"><tr>`;
-  columnas.forEach(c => html += `<th>${c}</th>`);
-  html += `</tr></thead><tbody>`;
-  if (filas.length === 0) {
-    html += `<tr><td colspan="${columnas.length}" class="text-center text-muted">Sin datos</td></tr>`;
-  } else {
-    filas.forEach(f => {
-      html += '<tr>';
-      f.forEach(c => html += `<td>${c}</td>`);
-      html += '</tr>';
-    });
-  }
-  html += `</tbody></table>`;
-  resultado.innerHTML = html;
+let definiciones = {};
+
+function claveActual() {
+    return selectReporte.value;
 }
 
-document.querySelectorAll('[data-rep]').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const rep = btn.dataset.rep;
+function actualizarFiltros() {
+    const params = (definiciones[claveActual()] || {}).params || [];
+    document.querySelectorAll('[data-param]').forEach(function (contenedor) {
+        contenedor.classList.toggle('d-none', !params.includes(contenedor.dataset.param));
+    });
+}
 
-    if (rep === 'citas') {
-      const filas = window.datos.citas.map(c => {
-        const cli = window.datos.clientes.find(x => x.idcliente === c.cliente_idcliente);
-        const t = window.datos.tratamientos.find(x => x.idtratamiento === c.tratamiento_idtratamiento);
-        return [
-          c.fecha, c.horaCita, cli ? cli.nombreCliente : '-',
-          t ? t.nombreTratamiento : '-',
-          '$' + Number(c.precioRegistrado).toFixed(2), c.estado
-        ];
-      });
-      tabla('Citas Completas', ['Fecha', 'Hora', 'Cliente', 'Tratamiento', 'Precio', 'Estado'], filas);
+function construirQuery() {
+    const params = new URLSearchParams();
+    const necesarios = (definiciones[claveActual()] || {}).params || [];
+    necesarios.forEach(function (nombre) {
+        const campo = document.querySelector(`[data-param="${nombre}"] input`);
+        if (campo && campo.value.trim()) params.set(nombre, campo.value.trim());
+    });
+    return params.toString();
+}
+
+async function ejecutar() {
+    const query = construirQuery();
+    try {
+        const datos = await window.api(`/api/reportes/${claveActual()}?${query}`);
+        pintar(datos);
+    } catch (error) {
+        resultado.innerHTML = `<div class="alert alert-danger">${window.esc(error.message)}</div>`;
     }
+}
 
-    else if (rep === 'ingresos') {
-      const meses = {};
-      window.datos.ventas.forEach(v => {
-        const m = v.fechaCompra.slice(0, 7);
-        if (!meses[m]) meses[m] = { paq: 0, indiv: 0 };
-        meses[m].paq += Number(v.precioVenta);
-      });
-      window.datos.citas.forEach(c => {
-        if (!c.idventa_paquete && c.estado === 'realizada') {
-          const m = c.fecha.slice(0, 7);
-          if (!meses[m]) meses[m] = { paq: 0, indiv: 0 };
-          meses[m].indiv += Number(c.precioRegistrado);
+function tabla(columnas, filas) {
+    let html = '<div class="table-responsive"><table class="table table-sm table-striped table-bordered mb-0"><thead class="table-dark"><tr>';
+    columnas.forEach(function (columna) { html += `<th>${window.esc(columna)}</th>`; });
+    html += '</tr></thead><tbody>';
+    filas.forEach(function (fila) {
+        html += '<tr>';
+        fila.forEach(function (valor) { html += `<td>${window.esc(valor)}</td>`; });
+        html += '</tr>';
+    });
+    return html + '</tbody></table></div>';
+}
+
+function pintar(datos) {
+    if (Array.isArray(datos)) {
+        if (datos.length === 0) {
+            resultado.innerHTML = `<p class="text-muted">${t('sinDatos')}</p>`;
+            return;
         }
-      });
-      const filas = Object.keys(meses).map(m => [
-        m, '$' + meses[m].paq.toFixed(2), '$' + meses[m].indiv.toFixed(2),
-        '$' + (meses[m].paq + meses[m].indiv).toFixed(2)
-      ]);
-      tabla('Ingresos por Mes', ['Mes', 'Paquetes', 'Individuales', 'Total'], filas);
+        const columnas = Object.keys(datos[0]).filter(function (clave) {
+            return typeof datos[0][clave] !== 'object';
+        });
+        const filas = datos.map(function (fila) {
+            return columnas.map(function (columna) {
+                return fila[columna] === null || fila[columna] === undefined ? '-' : fila[columna];
+            });
+        });
+        resultado.innerHTML = tabla(columnas, filas);
+        return;
     }
 
-    else if (rep === 'top') {
-      const conteo = {};
-      window.datos.citas.filter(c => c.estado === 'realizada').forEach(c => {
-        const tid = c.tratamiento_idtratamiento;
-        conteo[tid] = (conteo[tid] || 0) + 1;
-      });
-      const ordenado = Object.entries(conteo).sort((a, b) => b[1] - a[1]).slice(0, 3);
-      const filas = ordenado.map(([tid, cnt]) => {
-        const t = window.datos.tratamientos.find(x => x.idtratamiento === Number(tid));
-        return [t ? t.nombreTratamiento : '-', cnt];
-      });
-      tabla('Top 3 Tratamientos Realizados', ['Tratamiento', 'Cantidad'], filas);
+    const entradas = Object.entries(datos || {});
+    if (entradas.length === 0) {
+        resultado.innerHTML = `<p class="text-muted">${t('sinDatos')}</p>`;
+        return;
     }
+    resultado.innerHTML = tabla(['Indicador', 'Valor'], entradas.map(function (entrada) {
+        const valor = Array.isArray(entrada[1])
+            ? `${entrada[1].length} registros`
+            : (entrada[1] && typeof entrada[1] === 'object' ? JSON.stringify(entrada[1]) : entrada[1]);
+        return [entrada[0], valor];
+    }));
+}
 
-    else if (rep === 'personal') {
-      const filas = window.datos.personal.map(p => {
-        const a = window.datos.areas.find(x => x.idarea === p.area_idarea);
-        const d = window.datos.distritos.find(x => x.codDistrito === p.distrito_codDistrito);
-        return [p.nombreEmpleado, p.especialidad, a ? a.nombreArea : '-',
-                d ? d.nombreDistrito : '-', p.tipoEmpleado, '$' + p.tarifaHora.toFixed(2)];
-      });
-      tabla('Personal por Área', ['Nombre', 'Especialidad', 'Área', 'Distrito', 'Tipo', 'Tarifa/h'], filas);
-    }
+function aviso(texto, tipo) {
+    mensajeReporte.textContent = texto;
+    mensajeReporte.className = 'alert alert-' + tipo;
+    mensajeReporte.classList.remove('d-none');
+    setTimeout(function () { mensajeReporte.classList.add('d-none'); }, 4000);
+}
 
-    else if (rep === 'paquetes') {
-      const filas = window.datos.ventas.map(v => {
-        const cli = window.datos.clientes.find(x => x.idcliente === v.cliente_idcliente);
-        const pq = window.datos.paquetes.find(p => p.idpaquete === v.paquete_idpaquete);
-        return [
-          v.fechaCompra, cli ? cli.nombreCliente : '-',
-          pq ? pq.nombrePaquete : '-', v.fechaInicio, v.fechaFin,
-          '$' + Number(v.precioVenta).toFixed(2)
-        ];
-      });
-      tabla('Paquetes Vendidos', ['Compra', 'Cliente', 'Paquete', 'Inicio', 'Fin', 'Precio'], filas);
-    }
-  });
+btnEjecutar.addEventListener('click', ejecutar);
+selectReporte.addEventListener('change', function () { actualizarFiltros(); ejecutar(); });
+
+btnPdf.addEventListener('click', function () {
+    window.location.href = `/api/reportes/${claveActual()}/pdf?${construirQuery()}`;
 });
+
+btnCorreo.addEventListener('click', async function () {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inputCorreo.value.trim())) {
+        aviso('Escriba un correo válido.', 'danger');
+        return;
+    }
+    try {
+        const datos = await window.api('/api/notificaciones/correo', {
+            method: 'POST',
+            body: JSON.stringify({
+                destinatario: inputCorreo.value.trim(),
+                asunto: 'Reporte Clínica SPA',
+                mensaje: `Se generó el reporte "${(definiciones[claveActual()] || {}).nombre || claveActual()}" desde la web.`
+            })
+        });
+        aviso(datos.simulado ? 'Correo simulado (sin SMTP configurado).' : 'Correo enviado.', 'success');
+    } catch (error) {
+        aviso(error.message, 'danger');
+    }
+});
+
+async function inicializar() {
+    try {
+        definiciones = await window.api('/api/reportes');
+        Object.entries(definiciones).forEach(function (entrada) {
+            const opcion = document.createElement('option');
+            opcion.value = entrada[0];
+            opcion.textContent = entrada[1].nombre;
+            selectReporte.appendChild(opcion);
+        });
+        selectReporte.value = 'top';
+        actualizarFiltros();
+        await ejecutar();
+    } catch (error) {
+        aviso(error.message, 'danger');
+    }
+}
+
+inicializar();

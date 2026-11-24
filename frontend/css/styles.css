@@ -77,3 +77,35 @@ h3{
 .sidebar .small{
     color: #bdc3c7;
 }
+
+/* Tarjeta de login adaptable */
+.login-card{
+    width: 380px;
+    max-width: 100%;
+}
+
+/* Adaptación a pantallas pequeñas */
+@media (max-width: 768px){
+    .sidebar{
+        width: 100% !important;
+        min-height: auto;
+    }
+    .sidebar .nav{
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+    .sidebar .nav-item{
+        flex: 1 1 45%;
+    }
+    main.p-4{
+        padding: 1rem !important;
+    }
+    .table{
+        display: block;
+        width: 100%;
+        overflow-x: auto;
+    }
+    h2{
+        font-size: 1.5rem;
+    }
+}

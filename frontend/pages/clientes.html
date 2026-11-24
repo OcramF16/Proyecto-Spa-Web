@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -24,8 +24,8 @@
         <!--Cabecera de la pagina-->
         <main class="flex-grow-1 p-4">
             <div class="d-flex justify-content-between align-items-center mb-4">
-                <h2>Clientes</h2>
-                <button class="btn btn-primary" id="btn-nuevo-cliente">
+                <h2 data-i18n="clientes">Clientes</h2>
+                <button class="btn btn-primary" id="btn-nuevo-cliente" data-i18n="nuevoCliente">
                     + Nuevo Cliente
                 </button>
             </div>
@@ -39,11 +39,11 @@
                     <table class="table table-hover mb-0">
                         <thead class="table-light">
                             <tr>
-                                <th>Nombre</th>
-                                <th>DNI</th>
-                                <th>Teléfono</th>
-                                <th>Email</th>
-                                <th class="text-end">Acciones</th>
+                                <th data-i18n="nombre">Nombre</th>
+                                <th data-i18n="dni">DNI</th>
+                                <th data-i18n="telefono">Teléfono</th>
+                                <th data-i18n="email">Email</th>
+                                <th class="text-end" data-i18n="acciones">Acciones</th>
                             </tr>
                         </thead>
                         <tbody id="tabla-clientes">
@@ -103,7 +103,8 @@
     </div>
     
     <script src="../js/bootstrap.bundle.min.js"></script>
-    <script src="../js/data.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/i18n.js"></script>
     <script src="../js/layout.js"></script>
     <script src="../js/clientes.js"></script>
 </body>

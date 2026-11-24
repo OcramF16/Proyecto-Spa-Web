@@ -1,36 +1,86 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <title>Reportes - Clínica SPA</title>
-  <link rel="stylesheet" href="../css/bootstrap.min.css">
-  <link rel="stylesheet" href="../css/styles.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reportes - Clínica SPA</title>
+    <link rel="stylesheet" href="../css/bootstrap.min.css">
+    <link rel="stylesheet" href="../css/styles.css">
 </head>
 <body>
-  <div class="d-flex" style="min-height: 100vh;">
-    <nav class="sidebar text-white p-3" style="width: 240px;">
-      <h5 class="mb-3">Clínica SPA</h5><hr>
-      <ul class="nav flex-column" id="sidebar-nav"></ul><hr>
-      <p class="small mb-2" id="usuario-actual"></p>
-      <button class="btn btn-outline-light w-100" id="btn-logout">Cerrar sesión</button>
-    </nav>
-    <main class="flex-grow-1 p-4">
-      <h2>Reportes</h2>
-      <div class="row mt-3">
-        <div class="col-md-4 mb-3"><button class="btn btn-outline-primary w-100" data-rep="citas">Citas Completas</button></div>
-        <div class="col-md-4 mb-3"><button class="btn btn-outline-primary w-100" data-rep="ingresos">Ingresos por Mes</button></div>
-        <div class="col-md-4 mb-3"><button class="btn btn-outline-primary w-100" data-rep="top">Top Tratamientos</button></div>
-        <div class="col-md-4 mb-3"><button class="btn btn-outline-primary w-100" data-rep="personal">Personal por Área</button></div>
-        <div class="col-md-4 mb-3"><button class="btn btn-outline-primary w-100" data-rep="paquetes">Paquetes Vendidos</button></div>
-      </div>
+    <div class="d-flex" style="min-height: 100vh;">
+        <nav class="sidebar text-white p-3" style="width: 240px;">
+            <h5 class="mb-3">Clínica SPA</h5>
+            <hr class="text-white">
+            <ul class="nav flex-column" id="sidebar-nav"></ul>
+            <hr class="text-white">
+            <p class="small mb-2" id="usuario-actual"></p>
+            <button class="btn btn-outline-light w-100" id="btn-logout">Cerrar Sesión</button>
+        </nav>
 
-      <div id="resultado" class="mt-4"></div>
-    </main>
-  </div>
+        <main class="flex-grow-1 p-4">
+            <h2 data-i18n="reportes">Reportes</h2>
+            <div id="mensaje-reporte" class="alert d-none"></div>
 
-  <script src="../js/bootstrap.bundle.min.js"></script>
-  <script src="../js/data.js"></script>
-  <script src="../js/layout.js"></script>
-  <script src="../js/reportes.js"></script>
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label" data-i18n="reportes">Reporte</label>
+                            <select class="form-select" id="reporte"></select>
+                        </div>
+                        <div class="col-md-2 filtro d-none" data-param="anio">
+                            <label class="form-label">Año</label>
+                            <input type="number" class="form-control" id="f-anio" value="2026" min="2000" max="2100">
+                        </div>
+                        <div class="col-md-2 filtro d-none" data-param="mes">
+                            <label class="form-label">Mes</label>
+                            <input type="number" class="form-control" id="f-mes" value="11" min="1" max="12">
+                        </div>
+                        <div class="col-md-2 filtro d-none" data-param="idcliente">
+                            <label class="form-label">ID cliente</label>
+                            <input type="number" class="form-control" id="f-cliente" value="1" min="1">
+                        </div>
+                        <div class="col-md-3 filtro d-none" data-param="fecha_inicio">
+                            <label class="form-label">Desde</label>
+                            <input type="date" class="form-control" id="f-inicio" value="2026-01-01">
+                        </div>
+                        <div class="col-md-3 filtro d-none" data-param="fecha_fin">
+                            <label class="form-label">Hasta</label>
+                            <input type="date" class="form-control" id="f-fin" value="2026-12-31">
+                        </div>
+                        <div class="col-md-2">
+                            <button class="btn btn-primary w-100" id="btn-ejecutar" data-i18n="ejecutar">Ejecutar</button>
+                        </div>
+                        <div class="col-md-2">
+                            <button class="btn btn-outline-primary w-100" id="btn-pdf" data-i18n="descargarPdf">Descargar PDF</button>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label" data-i18n="destinatario">Destinatario</label>
+                            <input type="email" class="form-control" id="correo-destino" placeholder="cliente@example.com">
+                        </div>
+                        <div class="col-md-2">
+                            <button class="btn btn-outline-secondary w-100" id="btn-correo" data-i18n="notificar">Notificar por correo</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-body" id="resultado">
+                    <p class="text-muted">Seleccione un reporte...</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/bootstrap.bundle.min.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/i18n.js"></script>
+    <script src="../js/layout.js"></script>
+    <script src="../js/reportes.js"></script>
 </body>
 </html>

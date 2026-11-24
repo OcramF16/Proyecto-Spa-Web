@@ -3,7 +3,7 @@ from flask import Flask, jsonify, request, send_from_directory
 
 from config import Config, FRONTEND_DIR
 from db import close_db
-from routes import auth, clientes
+from routes import auth, clientes, notificaciones, reportes, usuarios
 
 
 def create_app():
@@ -13,6 +13,9 @@ def create_app():
 
     app.register_blueprint(auth.bp)
     app.register_blueprint(clientes.bp, url_prefix="/api/clientes")
+    app.register_blueprint(reportes.bp)
+    app.register_blueprint(usuarios.bp)
+    app.register_blueprint(notificaciones.bp)
 
     @app.get("/api/health")
     def health():
@@ -31,13 +34,13 @@ def create_app():
     def no_encontrado(error):
         if request.path.startswith("/api/"):
             return jsonify(error="Recurso no encontrado."), 404
-        return "<h1>404 - Página no encontrada</h1>", 404
+        return send_from_directory(FRONTEND_DIR, "pages/404.html"), 404
 
     @app.errorhandler(403)
     def sin_permiso(error):
         if request.path.startswith("/api/"):
             return jsonify(error="Acceso denegado."), 403
-        return "<h1>403 - Acceso denegado</h1>", 403
+        return send_from_directory(FRONTEND_DIR, "pages/403.html"), 403
 
     return app
 
