@@ -18,9 +18,6 @@ const btnGuardar  = document.getElementById('btn-guardar');
 const divMensaje  = document.getElementById('mensaje');
 const modal       = new bootstrap.Modal(modalEl);
 
-const MAX_HORAS  = 168;
-const MAX_TARIFA = 1000;
-
 function llenarCombos() {
   inputArea.innerHTML = '';
   window.datos.areas.forEach(a => {
@@ -102,18 +99,11 @@ function abrirEditar(id) {
 
 function validar() {
   let valido = true;
-
   if (inputNombre.value.trim().length < 2) valido = false;
   if (inputEsp.value.trim().length < 2) valido = false;
-
-  const horas = Number(inputHoras.value);
-  if (!/^\d+$/.test(inputHoras.value.trim()) || horas < 1 || horas > MAX_HORAS) valido = false;
-
+  if (!/^\d+$/.test(inputHoras.value.trim()) || Number(inputHoras.value) < 1) valido = false;
   if (!/^\d{11}$/.test(inputDni.value.trim())) valido = false;
-
-  const tarifa = Number(inputTarifa.value);
-  if (inputTarifa.value.trim() === '' || tarifa < 0 || tarifa > MAX_TARIFA) valido = false;
-
+  if (inputTarifa.value.trim() === '' || Number(inputTarifa.value) < 0) valido = false;
   btnGuardar.disabled = !valido;
   return valido;
 }

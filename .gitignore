@@ -1,20 +1,20 @@
-# Backend
-backend/venv/
-backend/__pycache__/
-**/__pycache__/
-*.pyc
-*.pyo
+# Archivos comprimidos: el código se versiona suelto para que git registre cambios
+*.rar
+*.zip
+*.7z
 
-# Base de datos local (no compartir datos reales)
-backend/SPA.db
-*.db
-*.sqlite
-*.sqlite3
+# Entornos y cachés de Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
 
-# Configuración personal
-.vscode/
+# Configuración local de editores
 .idea/
-
-# Sistema
+.vscode/
 .DS_Store
-Thumbs.db
+
+# Archivos temporales de la app / sistema
+instance/
+*.log

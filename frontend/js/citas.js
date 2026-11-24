@@ -19,12 +19,6 @@ const btnGuardar  = document.getElementById('btn-guardar');
 const divMensaje  = document.getElementById('mensaje');
 const modal       = new bootstrap.Modal(modalEl);
 
-function formatearFecha(fechaISO) {
-  if (!fechaISO) return '-';
-  const [y, m, d] = fechaISO.split('-');
-  return `${d}/${m}/${y}`;
-}
-
 function precioTrat(tid) {
   const t = window.datos.tratamientos.find(x => x.idtratamiento === tid);
   if (!t) return 0;
@@ -70,7 +64,7 @@ function cargar() {
     }
     const fila = document.createElement('tr');
     fila.innerHTML = `
-      <td>${formatearFecha(c.fecha)}</td>
+      <td>${c.fecha}</td>
       <td>${c.horaCita}</td>
       <td>${cli ? cli.nombreCliente : '-'}</td>
       <td>${servicio}</td>
@@ -181,20 +175,8 @@ btnGuardar.addEventListener('click', function (e) {
   e.preventDefault();
   const fecha = inputFecha.value;
   const hora = inputHora.value;
-  if (!fecha || !hora) { alert('Fecha y hora son obligatorias.'); return; }
-
+  if (!fecha || !hora) { alert('Fecha y hora son obligatorias'); return; }
   const id = inputId.value;
-
-  // Solo en creación: no permitir fechas en el pasado
-  if (id === '') {
-    const fechaCita = new Date(fecha + 'T' + hora);
-    const ahora = new Date();
-    if (fechaCita < ahora) {
-      alert('No se puede agendar una cita en una fecha/hora pasada.');
-      return;
-    }
-  }
-
   const datos = {
     cliente_idcliente: Number(inputCli.value),
     fecha: fecha,
@@ -203,19 +185,17 @@ btnGuardar.addEventListener('click', function (e) {
     precioRegistrado: Number(inputPrecio.value),
     observaciones: inputObs.value.trim() || null
   };
-
   if (inputTipo.value === 'paquete') {
-    if (!inputVenta.value) { alert('Seleccione una venta.'); return; }
+    if (!inputVenta.value) { alert('Seleccione una venta'); return; }
     datos.idventa_paquete = Number(inputVenta.value);
     const v = window.datos.ventas.find(x => x.idventa_paquete === datos.idventa_paquete);
     const pq = window.datos.paquetes.find(p => p.idpaquete === v.paquete_idpaquete);
     datos.tratamiento_idtratamiento = pq.tratamientos[0];
   } else {
-    if (!inputTrat.value) { alert('Seleccione un tratamiento.'); return; }
+    if (!inputTrat.value) { alert('Seleccione un tratamiento'); return; }
     datos.tratamiento_idtratamiento = Number(inputTrat.value);
     datos.idventa_paquete = null;
   }
-
   if (id === '') {
     datos.idSolicitud = window.datos.siguienteIdCita++;
     window.datos.citas.push(datos);

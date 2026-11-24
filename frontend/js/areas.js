@@ -10,14 +10,6 @@ const btnGuardar  = document.getElementById('btn-guardar');
 const divMensaje  = document.getElementById('mensaje');
 const modal       = new bootstrap.Modal(modalEl);
 
-const MAX_PERSONAL_FIJO = 20;
-
-function contarFijosEnArea(idArea) {
-  return window.datos.personal.filter(
-    p => p.area_idarea === idArea && p.tipoEmpleado === 'fijo'
-  ).length;
-}
-
 function cargar() {
   tabla.innerHTML = '';
   const items = window.datos.areas;
@@ -28,11 +20,10 @@ function cargar() {
   }
 
   items.forEach(function (a) {
-    const fijosActuales = contarFijosEnArea(a.idarea);
     const fila = document.createElement('tr');
     fila.innerHTML = `
       <td>${a.nombreArea}</td>
-      <td>${a.cantPersonalFijo} <small class="text-muted">(asignados: ${fijosActuales})</small></td>
+      <td>${a.cantPersonalFijo}</td>
       <td class="text-end">
         <button class="btn btn-sm btn-outline-primary btn-editar" data-id="${a.idarea}">Editar</button>
         <button class="btn btn-sm btn-outline-danger btn-eliminar" data-id="${a.idarea}">Eliminar</button>
@@ -79,8 +70,7 @@ function validar() {
   if (!nombreOk) valido = false;
 
   const cant = inputCant.value.trim();
-  const cantNum = Number(cant);
-  const cantOk = /^\d+$/.test(cant) && cantNum >= 1 && cantNum <= MAX_PERSONAL_FIJO;
+  const cantOk = /^\d+$/.test(cant) && Number(cant) >= 1;
   inputCant.classList.toggle('is-invalid', !cantOk && cant.length > 0);
   if (!cantOk) valido = false;
 
@@ -97,20 +87,9 @@ btnGuardar.addEventListener('click', function (e) {
   if (!validar()) return;
 
   const id = inputId.value;
-  const nuevaCant = Number(inputCant.value);
-
-  // Si estamos editando, no permitir reducir por debajo de los fijos actuales
-  if (id !== '') {
-    const fijos = contarFijosEnArea(Number(id));
-    if (nuevaCant < fijos) {
-      alert(`No se puede reducir a ${nuevaCant} porque hay ${fijos} empleados fijos asignados a esta área. Reasigne primero.`);
-      return;
-    }
-  }
-
   const datos = {
     nombreArea: inputNombre.value.trim(),
-    cantPersonalFijo: nuevaCant
+    cantPersonalFijo: Number(inputCant.value)
   };
 
   if (id === '') {
@@ -133,13 +112,6 @@ btnGuardar.addEventListener('click', function (e) {
 function eliminar(id) {
   const item = window.datos.areas.find(a => a.idarea === id);
   if (!item) return;
-
-  const fijos = contarFijosEnArea(id);
-  if (fijos > 0) {
-    alert(`No se puede eliminar el área porque tiene ${fijos} empleado(s) fijo(s) asignado(s). Reasigne primero.`);
-    return;
-  }
-
   if (!confirm(`¿Eliminar el área ${item.nombreArea}?`)) return;
   window.datos.areas = window.datos.areas.filter(a => a.idarea !== id);
   mostrarMensaje('Área eliminada correctamente.', 'success');

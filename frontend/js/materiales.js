@@ -12,16 +12,15 @@ const btnGuardar  = document.getElementById('btn-guardar');
 const divMensaje  = document.getElementById('mensaje');
 const modal       = new bootstrap.Modal(modalEl);
 
-const MAX_STOCK  = 1000000;
-const MAX_PRECIO = 100000;
-
 function cargar() {
   tabla.innerHTML = '';
   const items = window.datos.materiales;
+
   if (items.length === 0) {
     tabla.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-3">No hay materiales registrados.</td></tr>`;
     return;
   }
+
   items.forEach(function (m) {
     const fila = document.createElement('tr');
     fila.innerHTML = `
@@ -67,7 +66,6 @@ function abrirEditar(id) {
 
 [inputNombre, inputUnidad, inputStock, inputPrecio].forEach(i =>
   i.addEventListener('input', validar));
-inputUnidad.addEventListener('change', validar);
 
 function validar() {
   let valido = true;
@@ -79,16 +77,16 @@ function validar() {
 
   const unidad = inputUnidad.value.trim();
   const unidadOk = unidad.length >= 1;
-  inputUnidad.classList.toggle('is-invalid', !unidadOk);
+  inputUnidad.classList.toggle('is-invalid', !unidadOk && unidad.length > 0);
   if (!unidadOk) valido = false;
 
   const stock = inputStock.value.trim();
-  const stockOk = stock !== '' && Number(stock) >= 0 && Number(stock) <= MAX_STOCK;
+  const stockOk = stock !== '' && Number(stock) >= 0;
   inputStock.classList.toggle('is-invalid', !stockOk && stock.length > 0);
   if (!stockOk) valido = false;
 
   const precio = inputPrecio.value.trim();
-  const precioOk = precio !== '' && Number(precio) >= 0 && Number(precio) <= MAX_PRECIO;
+  const precioOk = precio !== '' && Number(precio) >= 0;
   inputPrecio.classList.toggle('is-invalid', !precioOk && precio.length > 0);
   if (!precioOk) valido = false;
 
@@ -97,7 +95,8 @@ function validar() {
 }
 
 function limpiarValidaciones() {
-  [inputNombre, inputUnidad, inputStock, inputPrecio].forEach(i => i.classList.remove('is-invalid'));
+  [inputNombre, inputUnidad, inputStock, inputPrecio].forEach(i =>
+    i.classList.remove('is-invalid'));
 }
 
 btnGuardar.addEventListener('click', function (e) {
