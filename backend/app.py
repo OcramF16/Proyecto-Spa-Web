@@ -3,7 +3,8 @@ from flask import Flask, jsonify, request, send_from_directory
 
 from config import Config, FRONTEND_DIR
 from db import close_db
-from routes import auth, clientes, notificaciones, reportes, usuarios
+from routes import (auth, catalogos, citas, clientes, notificaciones,
+                    reportes, usuarios, venta_paquete)
 
 
 def create_app():
@@ -13,6 +14,9 @@ def create_app():
 
     app.register_blueprint(auth.bp)
     app.register_blueprint(clientes.bp, url_prefix="/api/clientes")
+    app.register_blueprint(catalogos.bp)
+    app.register_blueprint(citas.bp)
+    app.register_blueprint(venta_paquete.bp)
     app.register_blueprint(reportes.bp)
     app.register_blueprint(usuarios.bp)
     app.register_blueprint(notificaciones.bp)
@@ -23,12 +27,8 @@ def create_app():
         resp.headers["X-Frame-Options"] = "DENY"
         resp.headers["Referrer-Policy"] = "no-referrer"
         resp.headers["Content-Security-Policy"] = (
-            "default-src 'self'; "
-            "style-src 'self' 'unsafe-inline'; "
-            "script-src 'self'; "
-            "img-src 'self' data:; "
-            "font-src 'self'; "
-            "connect-src 'self';"
+            "default-src 'self'; style-src 'self' 'unsafe-inline'; "
+            "script-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self';"
         )
         return resp
 
@@ -36,7 +36,8 @@ def create_app():
     def health():
         return jsonify(ok=True, mensaje="API funcionando")
 
-    @app.get("/api/<path:resto>")
+    @app.route("/api/<path:resto>",
+               methods=["GET", "POST", "PUT", "DELETE", "PATCH"])
     def api_no_encontrado(resto):
         return jsonify(error="Recurso de API no encontrado."), 404
 

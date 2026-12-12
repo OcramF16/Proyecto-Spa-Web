@@ -1,230 +1,263 @@
-const tabla       = document.getElementById('tabla');
-const btnNuevo    = document.getElementById('btn-nuevo');
-const modalEl     = document.getElementById('modal');
+// Citas conectadas a la API, con autocompletado de cliente y tratamiento.
+const tabla = document.getElementById('tabla');
+const btnNuevo = document.getElementById('btn-nuevo');
+const modalEl = document.getElementById('modal');
 const modalTitulo = document.getElementById('modal-titulo');
-const form        = document.getElementById('form');
-const inputId     = document.getElementById('item-id');
-const inputCli    = document.getElementById('c-cliente');
-const inputTipo   = document.getElementById('c-tipo');
-const inputFecha  = document.getElementById('c-fecha');
-const inputHora   = document.getElementById('c-hora');
-const inputTrat   = document.getElementById('c-tratamiento');
-const inputVenta  = document.getElementById('c-venta');
+const form = document.getElementById('form');
+const inputId = document.getElementById('item-id');
+const inputCliBusq = document.getElementById('c-cliente-busqueda');
+const inputCli = document.getElementById('c-cliente');
+const listaClientes = document.getElementById('dl-clientes');
+const inputTipo = document.getElementById('c-tipo');
+const inputFecha = document.getElementById('c-fecha');
+const inputHora = document.getElementById('c-hora');
+const inputTratBusq = document.getElementById('c-tratamiento-busqueda');
+const inputTrat = document.getElementById('c-tratamiento');
+const listaTrat = document.getElementById('dl-tratamientos');
+const inputVenta = document.getElementById('c-venta');
 const inputEstado = document.getElementById('c-estado');
 const inputPrecio = document.getElementById('c-precio');
-const inputObs    = document.getElementById('c-obs');
-const divTrat     = document.getElementById('div-tratamiento');
-const divVenta    = document.getElementById('div-venta');
-const btnGuardar  = document.getElementById('btn-guardar');
-const divMensaje  = document.getElementById('mensaje');
-const modal       = new bootstrap.Modal(modalEl);
+const inputObs = document.getElementById('c-obs');
+const divTrat = document.getElementById('div-tratamiento');
+const divVenta = document.getElementById('div-venta');
+const btnGuardar = document.getElementById('btn-guardar');
+const divMensaje = document.getElementById('mensaje');
+const modal = new bootstrap.Modal(modalEl);
 
-function precioTrat(tid) {
-  const t = window.datos.tratamientos.find(x => x.idtratamiento === tid);
-  if (!t) return 0;
-  let mat = 0;
-  t.materiales.forEach(m => {
-    const mm = window.datos.materiales.find(x => x.idmaterial === m.idmaterial);
-    if (mm) mat += mm.precioUnidad * m.cantidad;
-  });
-  let mo = 0;
-  if (t.personal.length > 0) {
-    const tarifas = t.personal.map(pid => {
-      const p = window.datos.personal.find(x => x.idEmpleado === pid);
-      return p ? p.tarifaHora : 0;
+let clientesMap = {};   // "María López (44444444444)" -> id
+let tratMap = {};       // "Masaje Relajante" -> {id, precio}
+let tratPrecios = {};   // id -> precio
+let ventaData = {};     // id -> {precio, tratamiento_principal, texto}
+
+async function cargarTodo() {
+    const [clientes, tratamientos, ventas] = await Promise.all([
+        window.api('/api/catalogos/clientes'),
+        window.api('/api/catalogos/tratamientos'),
+        window.api('/api/catalogos/ventas'),
+    ]);
+    clientesMap = {}; listaClientes.innerHTML = '';
+    clientes.forEach(c => {
+        const key = `${c.texto} (${c.dni})`;
+        clientesMap[key] = c.id;
+        const op = document.createElement('option');
+        op.value = key;
+        listaClientes.appendChild(op);
     });
-    mo = (t.duracionMinutos / 60) * (tarifas.reduce((a,b)=>a+b,0)/tarifas.length);
-  }
-  return mat + mo;
+    tratMap = {}; tratPrecios = {}; listaTrat.innerHTML = '';
+    tratamientos.forEach(t => {
+        tratMap[t.texto] = { id: t.id, precio: Number(t.precio) };
+        tratPrecios[t.id] = Number(t.precio);
+        const op = document.createElement('option');
+        op.value = t.texto;
+        listaTrat.appendChild(op);
+    });
+    ventaData = {};
+    inputVenta.innerHTML = '<option value="">-- Seleccione --</option>';
+    ventas.forEach(v => {
+        ventaData[v.id] = {
+            precio: Number(v.precioVenta),
+            tratamiento_principal: v.tratamiento_principal,
+            texto: v.texto,
+        };
+        const op = document.createElement('option');
+        op.value = v.id;
+        op.textContent = v.texto;
+        inputVenta.appendChild(op);
+    });
 }
 
-function precioPaquete(pid) {
-  const pq = window.datos.paquetes.find(p => p.idpaquete === pid);
-  if (!pq) return 0;
-  return pq.tratamientos.reduce((acc, tid) => acc + precioTrat(tid), 0);
-}
-
-function cargar() {
-  tabla.innerHTML = '';
-  const items = window.datos.citas;
-  if (items.length === 0) {
-    tabla.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-3">No hay citas.</td></tr>`;
-    return;
-  }
-  items.forEach(function (c) {
-    const cli = window.datos.clientes.find(x => x.idcliente === c.cliente_idcliente);
-    let servicio = '';
-    if (c.idventa_paquete) {
-      const v = window.datos.ventas.find(x => x.idventa_paquete === c.idventa_paquete);
-      const pq = v ? window.datos.paquetes.find(p => p.idpaquete === v.paquete_idpaquete) : null;
-      servicio = pq ? 'Paquete: ' + pq.nombrePaquete : '-';
-    } else {
-      const t = window.datos.tratamientos.find(x => x.idtratamiento === c.tratamiento_idtratamiento);
-      servicio = t ? t.nombreTratamiento : '-';
+async function cargar() {
+    tabla.innerHTML = '';
+    try {
+        const items = await window.api('/api/citas');
+        if (items.length === 0) {
+            tabla.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-3">No hay citas.</td></tr>`;
+            return;
+        }
+        items.forEach(c => {
+            const servicio = c.nombrePaquete
+                ? `Paquete: ${window.esc(c.nombrePaquete)}`
+                : window.esc(c.nombreTratamiento);
+            const hora = (c.horaCita || '').length >= 16
+                ? c.horaCita.substring(11, 16)
+                : (c.horaCita || '');
+            const fila = document.createElement('tr');
+            fila.innerHTML = `
+                <td>${window.esc(c.fecha)}</td>
+                <td>${window.esc(hora)}</td>
+                <td>${window.esc(c.nombreCliente)}</td>
+                <td>${servicio}</td>
+                <td>$${Number(c.precioRegistrado).toFixed(2)}</td>
+                <td><span class="badge bg-info text-dark">${window.esc(c.estado)}</span></td>
+                <td class="text-end">
+                    <button class="btn btn-sm btn-outline-primary" data-editar="${c.idSolicitud}">${t('editar')}</button>
+                    <button class="btn btn-sm btn-outline-danger" data-eliminar="${c.idSolicitud}">${t('eliminar')}</button>
+                </td>`;
+            tabla.appendChild(fila);
+        });
+        document.querySelectorAll('[data-editar]').forEach(b =>
+            b.addEventListener('click', () => abrirEditar(Number(b.dataset.editar))));
+        document.querySelectorAll('[data-eliminar]').forEach(b =>
+            b.addEventListener('click', () => eliminar(Number(b.dataset.eliminar))));
+    } catch (error) {
+        aviso(error.message, 'danger');
     }
-    const fila = document.createElement('tr');
-    fila.innerHTML = `
-      <td>${c.fecha}</td>
-      <td>${c.horaCita}</td>
-      <td>${cli ? cli.nombreCliente : '-'}</td>
-      <td>${servicio}</td>
-      <td>$${Number(c.precioRegistrado).toFixed(2)}</td>
-      <td>${c.estado}</td>
-      <td class="text-end">
-        <button class="btn btn-sm btn-outline-primary btn-editar" data-id="${c.idSolicitud}">Editar</button>
-        <button class="btn btn-sm btn-outline-danger btn-eliminar" data-id="${c.idSolicitud}">Eliminar</button>
-      </td>`;
-    tabla.appendChild(fila);
-  });
-  document.querySelectorAll('.btn-editar').forEach(btn =>
-    btn.addEventListener('click', () => abrirEditar(Number(btn.dataset.id))));
-  document.querySelectorAll('.btn-eliminar').forEach(btn =>
-    btn.addEventListener('click', () => eliminar(Number(btn.dataset.id))));
 }
 
-function llenarCombos() {
-  inputCli.innerHTML = '';
-  window.datos.clientes.forEach(c => {
-    const op = document.createElement('option');
-    op.value = c.idcliente;
-    op.textContent = c.nombreCliente;
-    inputCli.appendChild(op);
-  });
-  inputTrat.innerHTML = '';
-  window.datos.tratamientos.forEach(t => {
-    const op = document.createElement('option');
-    op.value = t.idtratamiento;
-    op.textContent = t.nombreTratamiento;
-    inputTrat.appendChild(op);
-  });
-  inputVenta.innerHTML = '';
-  window.datos.ventas.forEach(v => {
-    const cli = window.datos.clientes.find(x => x.idcliente === v.cliente_idcliente);
-    const pq = window.datos.paquetes.find(p => p.idpaquete === v.paquete_idpaquete);
-    const op = document.createElement('option');
-    op.value = v.idventa_paquete;
-    op.textContent = `Venta #${v.idventa_paquete} - ${cli ? cli.nombreCliente : '?'} (${pq ? pq.nombrePaquete : '?'})`;
-    inputVenta.appendChild(op);
-  });
+function actualizarPrecio() {
+    let precio = 0;
+    if (inputTipo.value === 'paquete' && inputVenta.value) {
+        const v = ventaData[Number(inputVenta.value)];
+        if (v && v.tratamiento_principal) {
+            precio = tratPrecios[v.tratamiento_principal] || 0;
+        }
+    } else if (inputTrat.value) {
+        precio = tratPrecios[Number(inputTrat.value)] || 0;
+    }
+    inputPrecio.value = precio.toFixed(2);
 }
 
 inputTipo.addEventListener('change', () => {
-  if (inputTipo.value === 'paquete') {
-    divTrat.classList.add('d-none');
-    divVenta.classList.remove('d-none');
-  } else {
-    divTrat.classList.remove('d-none');
-    divVenta.classList.add('d-none');
-  }
-  actualizarPrecio();
+    if (inputTipo.value === 'paquete') {
+        divTrat.classList.add('d-none');
+        divVenta.classList.remove('d-none');
+        inputTrat.value = '';
+        inputTratBusq.value = '';
+    } else {
+        divTrat.classList.remove('d-none');
+        divVenta.classList.add('d-none');
+        inputVenta.value = '';
+    }
+    actualizarPrecio();
 });
 
-inputTrat.addEventListener('change', actualizarPrecio);
+inputCliBusq.addEventListener('input', () => {
+    inputCli.value = clientesMap[inputCliBusq.value] || '';
+});
+
+inputTratBusq.addEventListener('input', () => {
+    const t = tratMap[inputTratBusq.value];
+    inputTrat.value = t ? t.id : '';
+    actualizarPrecio();
+});
+
 inputVenta.addEventListener('change', actualizarPrecio);
 
-function actualizarPrecio() {
-  let precio = 0;
-  if (inputTipo.value === 'paquete' && inputVenta.value) {
-    const v = window.datos.ventas.find(x => x.idventa_paquete === Number(inputVenta.value));
-    if (v) precio = precioPaquete(v.paquete_idpaquete);
-  } else if (inputTrat.value) {
-    precio = precioTrat(Number(inputTrat.value));
-  }
-  inputPrecio.value = precio.toFixed(2);
-}
-
-btnNuevo.addEventListener('click', function () {
-  modalTitulo.textContent = 'Nueva Cita';
-  form.reset();
-  inputId.value = '';
-  llenarCombos();
-  inputTipo.value = 'individual';
-  divTrat.classList.remove('d-none');
-  divVenta.classList.add('d-none');
-  actualizarPrecio();
-  modal.show();
-});
-
-function abrirEditar(id) {
-  const item = window.datos.citas.find(c => c.idSolicitud === id);
-  if (!item) return;
-  modalTitulo.textContent = 'Editar Cita';
-  inputId.value = item.idSolicitud;
-  llenarCombos();
-  inputCli.value = item.cliente_idcliente;
-  inputFecha.value = item.fecha;
-  inputHora.value = item.horaCita;
-  inputEstado.value = item.estado;
-  inputObs.value = item.observaciones || '';
-  if (item.idventa_paquete) {
-    inputTipo.value = 'paquete';
-    divTrat.classList.add('d-none');
-    divVenta.classList.remove('d-none');
-    inputVenta.value = item.idventa_paquete;
-  } else {
+function limpiarFormulario() {
+    form.reset();
+    inputId.value = '';
+    inputCli.value = '';
+    inputCliBusq.value = '';
+    inputTrat.value = '';
+    inputTratBusq.value = '';
+    inputVenta.value = '';
     inputTipo.value = 'individual';
     divTrat.classList.remove('d-none');
     divVenta.classList.add('d-none');
-    inputTrat.value = item.tratamiento_idtratamiento;
-  }
-  actualizarPrecio();
-  modal.show();
+    inputPrecio.value = '0.00';
 }
 
-btnGuardar.addEventListener('click', function (e) {
-  e.preventDefault();
-  const fecha = inputFecha.value;
-  const hora = inputHora.value;
-  if (!fecha || !hora) { alert('Fecha y hora son obligatorias'); return; }
-  const id = inputId.value;
-  const datos = {
-    cliente_idcliente: Number(inputCli.value),
-    fecha: fecha,
-    horaCita: hora,
-    estado: inputEstado.value,
-    precioRegistrado: Number(inputPrecio.value),
-    observaciones: inputObs.value.trim() || null
-  };
-  if (inputTipo.value === 'paquete') {
-    if (!inputVenta.value) { alert('Seleccione una venta'); return; }
-    datos.idventa_paquete = Number(inputVenta.value);
-    const v = window.datos.ventas.find(x => x.idventa_paquete === datos.idventa_paquete);
-    const pq = window.datos.paquetes.find(p => p.idpaquete === v.paquete_idpaquete);
-    datos.tratamiento_idtratamiento = pq.tratamientos[0];
-  } else {
-    if (!inputTrat.value) { alert('Seleccione un tratamiento'); return; }
-    datos.tratamiento_idtratamiento = Number(inputTrat.value);
-    datos.idventa_paquete = null;
-  }
-  if (id === '') {
-    datos.idSolicitud = window.datos.siguienteIdCita++;
-    window.datos.citas.push(datos);
-    mostrarMensaje('Cita creada correctamente.', 'success');
-  } else {
-    const i = window.datos.citas.findIndex(c => c.idSolicitud === Number(id));
-    if (i !== -1) {
-      datos.idSolicitud = Number(id);
-      window.datos.citas[i] = datos;
-      mostrarMensaje('Cita actualizada.', 'success');
-    }
-  }
-  modal.hide(); cargar();
+btnNuevo.addEventListener('click', async () => {
+    modalTitulo.textContent = 'Nueva Cita';
+    limpiarFormulario();
+    const hoy = new Date().toISOString().split('T')[0];
+    inputFecha.value = hoy;
+    inputHora.value = '10:00';
+    try { await cargarTodo(); } catch (e) { aviso(e.message, 'danger'); }
+    modal.show();
 });
 
-function eliminar(id) {
-  const item = window.datos.citas.find(c => c.idSolicitud === id);
-  if (!item) return;
-  if (!confirm('¿Eliminar esta cita?')) return;
-  window.datos.citas = window.datos.citas.filter(c => c.idSolicitud !== id);
-  mostrarMensaje('Cita eliminada.', 'success');
-  cargar();
+async function abrirEditar(id) {
+    try {
+        await cargarTodo();
+        const c = await window.api(`/api/citas/${id}`);
+        modalTitulo.textContent = 'Editar Cita';
+        limpiarFormulario();
+        inputId.value = c.idSolicitud;
+        const clienteKey = Object.keys(clientesMap).find(k => clientesMap[k] === c.cliente_idcliente);
+        if (clienteKey) { inputCliBusq.value = clienteKey; inputCli.value = c.cliente_idcliente; }
+        inputFecha.value = c.fecha;
+        inputHora.value = (c.horaCita || '').length >= 16 ? c.horaCita.substring(11, 16) : (c.horaCita || '');
+        inputEstado.value = c.estado;
+        inputObs.value = c.observaciones || '';
+        if (c.idventa_paquete) {
+            inputTipo.value = 'paquete';
+            divTrat.classList.add('d-none');
+            divVenta.classList.remove('d-none');
+            inputVenta.value = c.idventa_paquete;
+        } else {
+            inputTipo.value = 'individual';
+            const tratKey = Object.keys(tratMap).find(k => tratMap[k].id === c.tratamiento_idtratamiento);
+            if (tratKey) { inputTratBusq.value = tratKey; inputTrat.value = tratMap[tratKey].id; }
+        }
+        actualizarPrecio();
+        modal.show();
+    } catch (error) {
+        aviso(error.message, 'danger');
+    }
 }
 
-function mostrarMensaje(t, tipo) {
-  divMensaje.textContent = t;
-  divMensaje.className = 'alert alert-' + tipo;
-  divMensaje.classList.remove('d-none');
-  setTimeout(() => divMensaje.classList.add('d-none'), 3000);
+btnGuardar.addEventListener('click', async (e) => {
+    e.preventDefault();
+    if (!inputFecha.value || !inputHora.value) { aviso('Fecha y hora son obligatorias.', 'danger'); return; }
+    if (!inputCli.value) { aviso('Seleccione un cliente válido de la lista.', 'danger'); return; }
+
+    const datos = {
+        cliente_idcliente: Number(inputCli.value),
+        fecha: inputFecha.value,
+        horaCita: `${inputFecha.value}T${inputHora.value}`,
+        estado: inputEstado.value,
+        precioRegistrado: 0,
+        observaciones: inputObs.value.trim() || null,
+        idventa_paquete: null,
+        tratamiento_idtratamiento: null,
+    };
+
+    if (inputTipo.value === 'paquete') {
+        if (!inputVenta.value) { aviso('Seleccione una venta de paquete.', 'danger'); return; }
+        const v = ventaData[Number(inputVenta.value)];
+        if (!v || !v.tratamiento_principal) {
+            aviso('La venta no tiene tratamiento asociado.', 'danger'); return;
+        }
+        datos.idventa_paquete = Number(inputVenta.value);
+        datos.tratamiento_idtratamiento = v.tratamiento_principal;
+    } else {
+        if (!inputTrat.value) { aviso('Seleccione un tratamiento válido.', 'danger'); return; }
+        datos.tratamiento_idtratamiento = Number(inputTrat.value);
+    }
+
+    try {
+        if (inputId.value === '') {
+            await window.api('/api/citas', { method: 'POST', body: JSON.stringify(datos) });
+            aviso('Cita creada correctamente.', 'success');
+        } else {
+            await window.api(`/api/citas/${inputId.value}`, { method: 'PUT', body: JSON.stringify(datos) });
+            aviso('Cita actualizada correctamente.', 'success');
+        }
+        modal.hide();
+        await cargar();
+    } catch (error) {
+        const extra = error.campos ? ' ' + Object.values(error.campos)[0] : '';
+        aviso(error.message + extra, 'danger');
+    }
+});
+
+async function eliminar(id) {
+    if (!confirm('¿Eliminar esta cita?')) return;
+    try {
+        await window.api(`/api/citas/${id}`, { method: 'DELETE' });
+        aviso('Cita eliminada.', 'success');
+        await cargar();
+    } catch (error) {
+        aviso(error.message, 'danger');
+    }
+}
+
+function aviso(texto, tipo) {
+    divMensaje.textContent = texto;
+    divMensaje.className = 'alert alert-' + tipo;
+    divMensaje.classList.remove('d-none');
+    setTimeout(() => divMensaje.classList.add('d-none'), 4000);
 }
 
 cargar();

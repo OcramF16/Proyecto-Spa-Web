@@ -15,7 +15,8 @@ const DICCIONARIO = {
         nombreCompleto: 'Nombre completo', mensaje: 'Mensaje', asunto: 'Asunto',
         destinatario: 'Destinatario', contrasena: 'Contraseña', rol: 'Rol',
         volver: 'Volver al inicio', paginaNo: 'Página no encontrada',
-        accesoDenegado: 'Acceso denegado'
+        accesoDenegado: 'Acceso denegado',
+        nuevaCita: '+ Nueva Cita', nuevaVenta: '+ Nueva Venta',
     },
     en: {
         clientes: 'Clients', areas: 'Areas', categorias: 'Categories',
@@ -32,7 +33,8 @@ const DICCIONARIO = {
         nombreCompleto: 'Full name', mensaje: 'Message', asunto: 'Subject',
         destinatario: 'Recipient', contrasena: 'Password', rol: 'Role',
         volver: 'Back to home', paginaNo: 'Page not found',
-        accesoDenegado: 'Access denied'
+        accesoDenegado: 'Access denied',
+        nuevaCita: '+ New Appointment', nuevaVenta: '+ New Sale',
     }
 };
 

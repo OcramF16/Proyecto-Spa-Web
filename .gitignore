@@ -19,7 +19,6 @@ __pycache__/
 instance/
 *.log
 
-# Abre .gitignore y añade al final:
 SPA.db
 cookies.txt
 pruebas_bloqueA.py
