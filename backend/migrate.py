@@ -1,4 +1,4 @@
-"""Prepara SPA.db: crea las tablas de Marco y la tabla de usuarios de la API."""
+"""Prepara SPA.db: crea las tablas del proyecto y la tabla de usuarios de la API."""
 import sqlite3
 
 from config import DB_PATH
@@ -6,13 +6,13 @@ from GestionBD.Database import Database
 
 
 def migrar():
-    # Reutilizamos el esquema y los triggers del proyecto de BD original.
     base = Database(str(DB_PATH))
     if not base.connect():
         raise RuntimeError("No se pudo conectar con SPA.db")
     base.close()
 
     con = sqlite3.connect(DB_PATH)
+    con.execute("PRAGMA foreign_keys = ON")
     con.execute(
         """
         CREATE TABLE IF NOT EXISTS usuario (

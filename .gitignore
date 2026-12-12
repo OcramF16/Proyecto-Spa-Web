@@ -18,3 +18,7 @@ __pycache__/
 # Archivos temporales de la app / sistema
 instance/
 *.log
+
+SPA.db
+cookies.txt
+pruebas_bloqueA.py

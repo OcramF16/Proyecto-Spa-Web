@@ -16,18 +16,20 @@
     </nav>
     <main class="flex-grow-1 p-4">
       <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>Citas</h2>
-        <button class="btn btn-primary" id="btn-nuevo">+ Nueva Cita</button>
+        <h2 data-i18n="citas">Citas</h2>
+        <button class="btn btn-primary" id="btn-nuevo" data-i18n="nuevaCita">+ Nueva Cita</button>
       </div>
       <div id="mensaje" class="alert d-none"></div>
       <div class="card shadow-sm"><div class="card-body p-0">
+        <div class="table-responsive">
         <table class="table table-hover mb-0">
           <thead class="table-light"><tr>
             <th>Fecha</th><th>Hora</th><th>Cliente</th><th>Servicio</th>
-            <th>Precio</th><th>Estado</th><th class="text-end">Acciones</th>
+            <th>Precio</th><th>Estado</th><th class="text-end" data-i18n="acciones">Acciones</th>
           </tr></thead>
           <tbody id="tabla"></tbody>
         </table>
+        </div>
       </div></div>
     </main>
   </div>
@@ -43,50 +45,71 @@
           <form id="form">
             <input type="hidden" id="item-id">
             <div class="row">
-              <div class="col-md-6 mb-3"><label class="form-label">Cliente</label>
-                <select class="form-select" id="c-cliente"></select></div>
-              <div class="col-md-6 mb-3"><label class="form-label">Tipo</label>
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Cliente</label>
+                <input type="text" class="form-control" id="c-cliente-busqueda"
+                       list="dl-clientes" placeholder="Escriba nombre o DNI..." autocomplete="off">
+                <datalist id="dl-clientes"></datalist>
+                <input type="hidden" id="c-cliente">
+              </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Tipo</label>
                 <select class="form-select" id="c-tipo">
                   <option value="individual">Tratamiento individual</option>
                   <option value="paquete">Paquete</option>
-                </select></div>
-              <div class="col-md-6 mb-3"><label class="form-label">Fecha</label>
-                <input type="date" class="form-control" id="c-fecha" required></div>
-              <div class="col-md-6 mb-3"><label class="form-label">Hora</label>
-                <input type="time" class="form-control" id="c-hora" required></div>
+                </select>
+              </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Fecha</label>
+                <input type="date" class="form-control" id="c-fecha" required>
+              </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Hora</label>
+                <input type="time" class="form-control" id="c-hora" required>
+              </div>
               <div class="col-md-12 mb-3" id="div-tratamiento">
                 <label class="form-label">Tratamiento</label>
-                <select class="form-select" id="c-tratamiento"></select>
+                <input type="text" class="form-control" id="c-tratamiento-busqueda"
+                       list="dl-tratamientos" placeholder="Escriba el tratamiento..." autocomplete="off">
+                <datalist id="dl-tratamientos"></datalist>
+                <input type="hidden" id="c-tratamiento">
               </div>
               <div class="col-md-12 mb-3 d-none" id="div-venta">
                 <label class="form-label">Venta de paquete</label>
                 <select class="form-select" id="c-venta"></select>
               </div>
-              <div class="col-md-6 mb-3"><label class="form-label">Estado</label>
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Estado</label>
                 <select class="form-select" id="c-estado">
                   <option value="planificada">Planificada</option>
                   <option value="realizada">Realizada</option>
                   <option value="cancelada">Cancelada</option>
                   <option value="no_asistio">No asistió</option>
-                </select></div>
-              <div class="col-md-6 mb-3"><label class="form-label">Precio (auto)</label>
-                <input type="text" class="form-control" id="c-precio" readonly></div>
-              <div class="col-md-12 mb-3"><label class="form-label">Observaciones</label>
-                <input type="text" class="form-control" id="c-obs"></div>
+                </select>
+              </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Precio (informativo)</label>
+                <input type="text" class="form-control" id="c-precio" readonly>
+                <div class="form-text">El servidor calcula el precio final.</div>
+              </div>
+              <div class="col-md-12 mb-3">
+                <label class="form-label">Observaciones</label>
+                <textarea class="form-control" id="c-obs" rows="3"
+                          placeholder="Notas adicionales sobre la cita..."></textarea>
+              </div>
             </div>
           </form>
         </div>
         <div class="modal-footer">
-          <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-          <button class="btn btn-primary" id="btn-guardar">Guardar</button>
+          <button class="btn btn-secondary" data-bs-dismiss="modal" data-i18n="cancelar">Cancelar</button>
+          <button class="btn btn-primary" id="btn-guardar" data-i18n="guardar">Guardar</button>
         </div>
       </div>
     </div>
   </div>
   <script src="../js/bootstrap.bundle.min.js"></script>
-    <script src="../js/api.js"></script>
-    <script src="../js/i18n.js"></script>
-  <script src="../js/data.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/i18n.js"></script>
   <script src="../js/layout.js"></script>
   <script src="../js/citas.js"></script>
 </body>

@@ -1,15 +1,14 @@
-"""CRUD de clientes: primer endpoint real para probar Flask + ThunderClient."""
+"""CRUD de clientes con autenticación y CSRF."""
 import re
 import sqlite3
 
 from flask import Blueprint, jsonify, request
 
 from db import execute, query_all, query_one
-from routes.auth import requiere_rol
+from routes.auth import requiere_csrf, requiere_rol
 
 bp = Blueprint("clientes", __name__)
 
-# Mismas reglas que el frontend (validación en servidor = la que realmente manda).
 NOMBRE_RE = re.compile(r"^[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+$")
 DNI_RE = re.compile(r"^\d{11}$")
 TELEFONO_RE = re.compile(r"^\d{7,}$")
@@ -17,7 +16,6 @@ EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 
 
 def validar(datos, crear=True):
-    """Devuelve (errores, valores limpios). En PUT solo valida lo que se envió."""
     if not isinstance(datos, dict):
         return {"body": "Se esperaba un objeto JSON."}, {}
 
@@ -61,8 +59,8 @@ def validar(datos, crear=True):
 
 
 @bp.get("")
+@requiere_rol()
 def listar():
-    """GET /api/clientes?q=texto (el buscar es opcional)."""
     q = request.args.get("q", "").strip()
     if q:
         sql = """SELECT * FROM cliente
@@ -76,6 +74,7 @@ def listar():
 
 
 @bp.get("/<int:idcliente>")
+@requiere_rol()
 def obtener(idcliente):
     cliente = query_one("SELECT * FROM cliente WHERE idcliente = ?", (idcliente,))
     if cliente is None:
@@ -84,6 +83,8 @@ def obtener(idcliente):
 
 
 @bp.post("")
+@requiere_rol()
+@requiere_csrf
 def crear():
     errores, valores = validar(request.get_json(silent=True), crear=True)
     if errores:
@@ -94,15 +95,19 @@ def crear():
         cursor = execute(
             """INSERT INTO cliente (nombreCliente, dni, telefono, email)
                VALUES (?, ?, ?, ?)""",
-            (valores["nombreCliente"], valores["dni"], valores["telefono"], valores["email"]),
+            (valores["nombreCliente"], valores["dni"],
+             valores["telefono"], valores["email"]),
         )
     except sqlite3.IntegrityError:
         return jsonify(error="Ya existe un cliente con ese DNI."), 409
 
-    return jsonify(mensaje="Cliente creado correctamente.", idcliente=cursor.lastrowid), 201
+    return jsonify(mensaje="Cliente creado correctamente.",
+                   idcliente=cursor.lastrowid), 201
 
 
 @bp.put("/<int:idcliente>")
+@requiere_rol()
+@requiere_csrf
 def actualizar(idcliente):
     if query_one("SELECT idcliente FROM cliente WHERE idcliente = ?", (idcliente,)) is None:
         return jsonify(error="Cliente no encontrado."), 404
@@ -127,15 +132,12 @@ def actualizar(idcliente):
 
 @bp.delete("/<int:idcliente>")
 @requiere_rol("administrador")
+@requiere_csrf
 def eliminar(idcliente):
     if query_one("SELECT idcliente FROM cliente WHERE idcliente = ?", (idcliente,)) is None:
         return jsonify(error="Cliente no encontrado."), 404
-
     try:
         execute("DELETE FROM cliente WHERE idcliente = ?", (idcliente,))
     except sqlite3.IntegrityError:
-        return jsonify(
-            error="No se puede eliminar: el cliente tiene citas o ventas asociadas."
-        ), 409
-
+        return jsonify(error="No se puede eliminar: el cliente tiene citas o ventas asociadas."), 409
     return jsonify(mensaje="Cliente eliminado correctamente.")

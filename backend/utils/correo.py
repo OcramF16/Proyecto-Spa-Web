@@ -4,7 +4,11 @@ import smtplib
 from email.message import EmailMessage
 
 
-def enviar(destinatario, asunto, mensaje):
+def enviar(destinatario, asunto, mensaje, adjuntos=None):
+    """
+    Envía un correo. Si SMTP no está configurado, devuelve simulado=True.
+    adjuntos: lista de tuplas (nombre, contenido_bytes, mime_type).
+    """
     host = os.environ.get("SMTP_HOST")
     if not host:
         return {
@@ -24,10 +28,23 @@ def enviar(destinatario, asunto, mensaje):
     correo["Subject"] = asunto
     correo.set_content(mensaje)
 
-    with smtplib.SMTP(host, puerto, timeout=10) as servidor:
-        servidor.starttls()
-        if usuario:
-            servidor.login(usuario, clave)
-        servidor.send_message(correo)
+    for nombre, contenido, mime in adjuntos or []:
+        principal, _, subtipo = mime.partition("/")
+        correo.add_attachment(
+            contenido,
+            maintype=principal or "application",
+            subtype=subtipo or "octet-stream",
+            filename=nombre,
+        )
 
-    return {"enviado": True, "simulado": False, "detalle": f"Correo enviado a {destinatario}"}
+    try:
+        with smtplib.SMTP(host, puerto, timeout=10) as servidor:
+            servidor.starttls()
+            if usuario:
+                servidor.login(usuario, clave)
+            servidor.send_message(correo)
+        return {"enviado": True, "simulado": False,
+                "detalle": f"Correo enviado a {destinatario}"}
+    except Exception as exc:
+        return {"enviado": False, "simulado": False,
+                "detalle": f"Error SMTP: {exc}"}

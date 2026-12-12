@@ -1,12 +1,23 @@
 // Helper único para hablar con la API. Todas las vistas usan esta función.
 window.api = async function (url, opciones = {}) {
+    const metodo = (opciones.method || 'GET').toUpperCase();
+    const headers = { 'Content-Type': 'application/json', ...(opciones.headers || {}) };
+
+    if (metodo !== 'GET' && metodo !== 'HEAD') {
+        const token = sessionStorage.getItem('csrf_token') || '';
+        if (token) headers['X-CSRF-Token'] = token;
+    }
+
     const respuesta = await fetch(url, {
         credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', ...(opciones.headers || {}) },
-        ...opciones
+        ...opciones,
+        headers
     });
 
     if (respuesta.status === 401 && !url.includes('/api/auth/login')) {
+        sessionStorage.removeItem('csrf_token');
+        localStorage.removeItem('usuario');
+        localStorage.removeItem('rol');
         window.location.href = '/index.html';
     }
 
