@@ -3,7 +3,7 @@ import re
 
 from flask import Blueprint, jsonify, request
 
-from routes.auth import requiere_rol
+from routes.auth import requiere_csrf, requiere_rol
 from utils.correo import enviar
 
 bp = Blueprint("notificaciones", __name__, url_prefix="/api/notificaciones")
@@ -12,6 +12,7 @@ EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 
 @bp.post("/correo")
 @requiere_rol()
+@requiere_csrf
 def correo():
     datos = request.get_json(silent=True) or {}
     destinatario = str(datos.get("destinatario", "")).strip()

@@ -1,0 +1,126 @@
+"""Pruebas de transacciones del Bloque A. Ejecutar: python3 pruebas_bloqueA.py"""
+import sqlite3
+import sys
+from datetime import date, datetime
+
+from config import DB_PATH
+from GestionBD.Database import Database
+from modelos.cita import Cita
+from modelos.venta_paquete import VentaPaquete
+
+
+def ok(nombre, cond, detalle=""):
+    print(f"{'✅' if cond else '❌'} {nombre}" + (f"  →  {detalle}" if detalle else ""))
+    return cond
+
+
+def main():
+    # ---------- 0. Preparar datos ----------
+    con = sqlite3.connect(DB_PATH)
+    con.execute("PRAGMA foreign_keys = ON")
+    # Limpieza de pruebas anteriores
+    for t in ("material_cita", "cita", "venta_paquete", "detalle_paquete",
+              "paquete", "material_tratamiento", "tratamiento", "material",
+              "categoria", "cliente"):
+        con.execute(f"DELETE FROM {t}")
+    con.execute("DELETE FROM sqlite_sequence")
+
+    con.execute("INSERT INTO cliente (nombreCliente, dni, telefono, email) "
+                "VALUES ('Cliente Prueba','11111111111','1234567','p@p.com')")
+    con.execute("INSERT INTO material (nombreMaterial, unidad, stock, precioUnidad) "
+                "VALUES ('Aceite','ml',100,2.5)")
+    con.execute("INSERT INTO categoria (nombreCategoria) VALUES ('Relax')")
+    con.execute("INSERT INTO tratamiento (nombreTratamiento, descripcion, duracionMinutos, "
+                "precio, frecuenciaMensual, categoria_codCategoria) "
+                "VALUES ('Masaje','',60,0,1,1)")
+    con.execute("INSERT INTO material_tratamiento (cantidadNecesaria, "
+                "tratamiento_idtratamiento, material_idmaterial) VALUES (10,1,1)")
+    con.execute("INSERT INTO paquete (nombrePaquete, precio, duracionTotalMinutos, "
+                "descripcion) VALUES ('Pack Relax',0,60,'')")
+    con.execute("INSERT INTO detalle_paquete (orden, cantidad, paquete_idpaquete, "
+                "tratamiento_idtratamiento) VALUES (1,2,1,1)")
+    con.commit()
+
+    precio_t = con.execute("SELECT precio FROM tratamiento WHERE idtratamiento=1").fetchone()[0]
+    precio_p = con.execute("SELECT precio FROM paquete WHERE idpaquete=1").fetchone()[0]
+    con.close()
+
+    ok("Trigger precio tratamiento (10×2.5=25)", precio_t == 25.0, f"precio={precio_t}")
+    ok("Trigger precio paquete (2×25=50)", precio_p == 50.0, f"precio={precio_p}")
+
+    db = Database(str(DB_PATH)); db.connect()
+
+    # ---------- 12.2 Venta exitosa ----------
+    vp = VentaPaquete(db)
+    idv = vp.insertar(date(2026,12,12), date(2026,12,15), date(2026,12,20),
+                      0, 1, 1)
+    stock = db.fetch_one("SELECT stock FROM material WHERE idmaterial=1")["stock"]
+    citas = db.fetch_all("SELECT * FROM cita WHERE idventa_paquete=?", (idv,))
+
+    ok("Venta creada", idv is not None, f"id={idv}")
+    ok("Stock bajó una sola vez (100→80)", stock == 80.0, f"stock={stock}")
+    ok("Se crearon 2 citas", len(citas) == 2, f"citas={len(citas)}")
+    ok("Citas con precio del tratamiento (25)",
+       all(c["precioRegistrado"] == 25.0 for c in citas),
+       f"precios={[c['precioRegistrado'] for c in citas]}")
+    ok("Citas en estado planificada",
+       all(c["estado"] == "planificada" for c in citas))
+
+    # ---------- 12.3 Rollback por stock insuficiente ----------
+    db.execute_query("UPDATE material SET stock=10 WHERE idmaterial=1")
+    falló = False
+    try:
+        vp.insertar(date(2026,12,12), date(2026,12,15), date(2026,12,20),
+                    0, 1, 1)
+    except ValueError:
+        falló = True
+    stock_post = db.fetch_one("SELECT stock FROM material WHERE idmaterial=1")["stock"]
+    ventas_post = db.fetch_one("SELECT COUNT(*) n FROM venta_paquete")["n"]
+    citas_post = db.fetch_one("SELECT COUNT(*) n FROM cita")["n"]
+
+    ok("Rollback: excepción lanzada", falló)
+    ok("Rollback: stock intacto en 10", stock_post == 10.0, f"stock={stock_post}")
+    ok("Rollback: no se creó venta nueva", ventas_post == 1, f"ventas={ventas_post}")
+    ok("Rollback: no se crearon citas nuevas", citas_post == 2, f"citas={citas_post}")
+
+    # Reponer stock
+    db.execute_query("UPDATE material SET stock=100 WHERE idmaterial=1")
+
+    # ---------- 13. Cita individual y stock ----------
+    c = Cita(db)
+    idc = c.insertar(date(2026,12,20), datetime(2026,12,20,10,0), 0,
+                     "planificada", "prueba", 1, 1, None)
+    s1 = db.fetch_one("SELECT stock FROM material WHERE idmaterial=1")["stock"]
+    ok("Cita planificada no toca stock", s1 == 100.0, f"stock={s1}")
+
+    c.actualizar(idc, date(2026,12,20), datetime(2026,12,20,10,0), 0,
+                 "realizada", "prueba", 1, 1, None)
+    s2 = db.fetch_one("SELECT stock FROM material WHERE idmaterial=1")["stock"]
+    ok("Cita realizada baja stock una vez (100→90)", s2 == 90.0, f"stock={s2}")
+
+    mc = db.fetch_all("SELECT * FROM material_cita WHERE cita_idSolicitud=?", (idc,))
+    ok("material_cita registrado al realizar", len(mc) == 1, f"filas={len(mc)}")
+
+    c.actualizar(idc, date(2026,12,20), datetime(2026,12,20,10,0), 0,
+                 "planificada", "prueba", 1, 1, None)
+    s3 = db.fetch_one("SELECT stock FROM material WHERE idmaterial=1")["stock"]
+    mc2 = db.fetch_all("SELECT * FROM material_cita WHERE cita_idSolicitud=?", (idc,))
+    ok("Revertir a planificada devuelve stock (90→100)", s3 == 100.0, f"stock={s3}")
+    ok("Revertir borra material_cita", len(mc2) == 0, f"filas={len(mc2)}")
+
+    # ---------- Precio mal calculado en cita de paquete ----------
+    # Cita dentro de paquete (venta idv) con precio 0 → debe tomar 25 (trat), no 50 (paq)
+    idc2 = c.insertar(date(2026,12,21), datetime(2026,12,21,10,0), 0,
+                      "planificada", "", 1, 1, idv)
+    precio_cita_paq = db.fetch_one(
+        "SELECT precioRegistrado FROM cita WHERE idSolicitud=?", (idc2,)
+    )["precioRegistrado"]
+    ok("Cita de paquete usa precio de tratamiento (25), no del paquete (50)",
+       precio_cita_paq == 25.0, f"precio={precio_cita_paq}")
+
+    db.close()
+    print("\nFin de pruebas. Si ves ❌, pásame la línea exacta.")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

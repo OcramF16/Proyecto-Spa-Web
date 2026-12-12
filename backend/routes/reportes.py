@@ -22,8 +22,6 @@ REPORTES = {
 
 
 class _AdaptadorDB:
-    """Expone la interfaz que Reportes espera, usando la conexión de Flask."""
-
     def fetch_all(self, sql, params=()):
         return query_all(sql, params)
 
@@ -88,13 +86,10 @@ def _ejecutar(clave):
 
 
 def _tabular(datos):
-    """Convierte la respuesta del reporte en columnas + filas para el PDF."""
     if isinstance(datos, dict):
         if all(not isinstance(v, (list, dict)) for v in datos.values()):
             return ["Indicador", "Valor"], [[k, v] for k, v in datos.items()]
-        return ["Sección", "Detalle"], [
-            [k, str(v)[:120]] for k, v in datos.items()
-        ]
+        return ["Sección", "Detalle"], [[k, str(v)[:120]] for k, v in datos.items()]
 
     if not datos:
         return ["Resultado"], [["Sin datos para los filtros elegidos"]]
@@ -105,17 +100,20 @@ def _tabular(datos):
 
 
 @bp.get("")
+@requiere_rol()
 def indice():
     return jsonify(REPORTES)
 
 
 @bp.get("/<clave>")
+@requiere_rol()
 def obtener(clave):
     datos, error = _ejecutar(clave)
     return error if error else jsonify(datos)
 
 
 @bp.get("/<clave>/pdf")
+@requiere_rol()
 def descargar_pdf(clave):
     datos, error = _ejecutar(clave)
     if error:

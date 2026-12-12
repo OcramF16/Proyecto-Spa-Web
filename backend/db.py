@@ -7,7 +7,6 @@ from config import DB_PATH
 
 
 def get_db():
-    """Abre la conexión solo si esta petición todavía no la tiene."""
     if "db" not in g:
         g.db = sqlite3.connect(DB_PATH)
         g.db.row_factory = sqlite3.Row
@@ -16,7 +15,6 @@ def get_db():
 
 
 def close_db(error=None):
-    """Cierra la conexión al terminar la petición."""
     db = g.pop("db", None)
     if db is not None:
         db.close()
@@ -31,8 +29,18 @@ def query_one(sql, params=()):
     return dict(fila) if fila else None
 
 
-def execute(sql, params=()):
+def execute(sql, params=(), commit=True):
+    """Ejecuta y devuelve el cursor. Si commit=False, no cierra la transacción."""
     db = get_db()
     cursor = db.execute(sql, params)
-    db.commit()
+    if commit:
+        db.commit()
     return cursor
+
+
+def commit():
+    get_db().commit()
+
+
+def rollback():
+    get_db().rollback()

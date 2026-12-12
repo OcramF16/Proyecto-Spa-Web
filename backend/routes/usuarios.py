@@ -5,7 +5,7 @@ from flask import Blueprint, jsonify, request, session
 from werkzeug.security import generate_password_hash
 
 from db import execute, query_all, query_one
-from routes.auth import requiere_rol
+from routes.auth import requiere_csrf, requiere_rol
 
 bp = Blueprint("usuarios", __name__, url_prefix="/api/usuarios")
 ROLES = ("administrador", "dependiente")
@@ -44,10 +44,9 @@ def _validar(datos, crear=True):
 @bp.get("")
 @requiere_rol("administrador")
 def listar():
-    filas = query_all(
+    return jsonify(query_all(
         "SELECT idusuario, username, rol, activo FROM usuario ORDER BY username"
-    )
-    return jsonify(filas)
+    ))
 
 
 @bp.get("/<int:idusuario>")
@@ -64,6 +63,7 @@ def obtener(idusuario):
 
 @bp.post("")
 @requiere_rol("administrador")
+@requiere_csrf
 def crear():
     errores, valores = _validar(request.get_json(silent=True))
     if errores:
@@ -80,6 +80,7 @@ def crear():
 
 @bp.put("/<int:idusuario>")
 @requiere_rol("administrador")
+@requiere_csrf
 def actualizar(idusuario):
     if query_one("SELECT idusuario FROM usuario WHERE idusuario = ?", (idusuario,)) is None:
         return jsonify(error="Usuario no encontrado."), 404
@@ -101,12 +102,11 @@ def actualizar(idusuario):
 
 @bp.delete("/<int:idusuario>")
 @requiere_rol("administrador")
+@requiere_csrf
 def eliminar(idusuario):
     if query_one("SELECT idusuario FROM usuario WHERE idusuario = ?", (idusuario,)) is None:
         return jsonify(error="Usuario no encontrado."), 404
-
     if session.get("idusuario") == idusuario:
         return jsonify(error="No puedes eliminar tu propia cuenta."), 400
-
     execute("DELETE FROM usuario WHERE idusuario = ?", (idusuario,))
     return jsonify(mensaje="Usuario eliminado.")
