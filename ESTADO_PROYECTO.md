@@ -93,11 +93,11 @@ CRUD simple	✅	Clientes y los 7 catálogos (áreas, categorías, distritos, mat
 CRUD complejo (m:n)	✅	Venta de paquete: descuenta stock + crea N citas, atómico
 Reporte ≥2 tablas	✅	7 reportes reales
 Salida PDF	✅	/api/reportes/<clave>/pdf
-Correo	🟡	Funciona; simula si no hay SMTP; falta adjuntar PDF
+Correo	✅	Adjunta el PDF del reporte; simula si no hay SMTP
 Responsive	✅	Bootstrap + media queries
 Colores/tipografía homogéneos	✅	styles.css
 AJAX	✅	login, clientes, catálogos, citas, ventas, reportes, usuarios
-Componentes ricos	🟡	<datalist>, date/time pickers, <textarea>; falta textarea resize:none y mejora del datalist
+Componentes ricos	✅	<datalist> con autocompletado, date/time pickers, modales y <textarea> (sin resize)
 i18n	🟡	Parcial; falta completar ES/EN en las páginas conectadas
 Validación cliente+servidor	✅	Clientes, citas, ventas, usuarios y catálogos
 404 / acceso denegado	✅	JSON en /api/*, HTML en páginas
@@ -105,7 +105,7 @@ Validación cliente+servidor	✅	Clientes, citas, ventas, usuarios y catálogos
 Seguridad	✅	CSRF, cookies seguras, headers, hash, SQL parametrizado
 Auth en todos los módulos	✅	Backend protege todas las rutas existentes
 Admin gestiona cuentas	✅	CRUD usuarios
-Informe técnico	❌	Pendiente de redactar
+Informe técnico	✅	INFORME_TECNICO.md en la raíz del repo
 6. Pendiente — P1 (para la defensa)
 Ordenado por impacto en nota:
 
@@ -125,17 +125,17 @@ El precio es solo el costo de materiales, tal como lo calcula el trigger de SQLi
 6.4 Pulir el datalist de cliente
 Mostrar solo nombre en la sugerencia; buscar por nombre o DNI por separado.
 
-6.5 resize: none en el textarea de observaciones
-css
-#c-obs { resize: none; }
-6.6 PDF adjunto en correo
-/api/notificaciones/correo acepta adjuntos=[(nombre, contenido, mime)]. Ya soportado en utils/correo.py; falta pasarle el PDF desde reportes.js.
+6.5 resize: none en el textarea de observaciones (✅ hecho)
+Añadido `#c-obs { resize: none; }` en `frontend/css/styles.css`.
 
-6.7 i18n en las páginas conectadas
-Añadir data-i18n a los literales de citas y ventas; completar diccionario ES/EN.
+6.6 PDF adjunto en correo (✅ hecho)
+`/api/notificaciones/correo` acepta `reporte` y `parametros`: el backend genera el PDF con `generar_pdf_reporte()` y lo adjunta. `reportes.js` envía la clave del reporte y sus filtros.
 
-6.8 Informe técnico
-Estructura: portada, resumen ES/EN, introducción, desarrollo (descripción, requisitos, reglas de negocio, modelo lógico, cumplimiento de objetivos), conclusiones, referencias.
+6.7 i18n en las páginas conectadas (🟡 pendiente menor)
+Citas y ventas ya tienen data-i18n; falta completar ES/EN en los 7 catálogos.
+
+6.8 Informe técnico (✅ hecho)
+`INFORME_TECNICO.md`: portada, resumen ES/EN, introducción, desarrollo, modelo lógico, reglas de negocio, seguridad, cumplimiento, pruebas, conclusiones y referencias.
 
 7. Problemas conocidos / notas para Anthony
 No borres SPA.db delante del profe. seed_datos.py no siembra si ya hay clientes (guarda idempotente).
@@ -151,7 +151,7 @@ LOGIN=$(curl -s -c cookies.txt -X POST http://127.0.0.1:5000/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"username":"marco","password":"marco123"}')
 TOKEN=$(echo "$LOGIN" | python3 -c "import sys,json;print(json.load(sys.stdin)['csrf_token'])")
-Rama de trabajo: bloque-a-seguridad. PR a main pendiente de revisión.
+Rama de trabajo: frontend-anthony. PR a main pendiente de revisión.
 
 El catch-all /api/* acepta GET/POST/PUT/DELETE/PATCH → las rutas inexistentes devuelven JSON 404 correctamente.
 
@@ -172,7 +172,7 @@ No commitear: SPA.db, cookies.txt, __pycache__/, .env (ya cubiertos por .gitigno
 □ Citas: solo permite crear individuales; una cita de paquete conserva su venta y tratamiento al editar.
 □ Citas: marcar realizada → stock baja; revertir → stock sube; material_cita se vacía.
 □ Reportes: ejecutar los 7 con datos de `seed_demo.py`, descargar PDF de uno.
-□ Correo: enviar notificación (simula si no hay SMTP).
+□ Correo: enviar el reporte con PDF adjunto (simula si no hay SMTP).
 □ Usuarios: admin crea/edita/borra; dependiente no ve la página.
 □ 404 en /api/no-existe → JSON; /pages/no-existe.html → HTML.
 □ Headers de seguridad con curl -I /.
