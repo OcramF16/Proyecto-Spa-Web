@@ -13,6 +13,8 @@ Web de Clínica SPA: frontend estático + API Flask sobre SQLite. Sin build, sin
 cd backend
 python3 -m pip install -r requirements.txt   # Flask==3.1.3
 python3 seed_usuarios.py                      # crea tabla usuario + hashes; llama a migrate.py
+python3 seed_datos.py                         # catálogos y clientes demo (solo si la BD está vacía)
+python3 seed_demo.py                          # venta + citas demo para que los reportes tengan datos
 python3 app.py                                # http://127.0.0.1:5000
 ```
 
@@ -37,7 +39,7 @@ python3 app.py                                # http://127.0.0.1:5000
 
 - `backend/prueba_datos.py` borra `SPA.db` con `os.remove` y la regenera. Nunca ejecutarlo sin avisar.
 - `backend/test_trigger.py` inserta en `material_tratamiento` y hace commit: cambia la BD, no es solo lectura.
-- `migrate.py`/`seed_usuarios.py` escriben en el `SPA.db` versionado: esperar diff binario y commitearlo.
+- `migrate.py`/`seed_usuarios.py`/`seed_datos.py`/`seed_demo.py` escriben en `SPA.db`, que está en `.gitignore` (no se versiona). Tras un clon hay que ejecutar los seeds para tener datos.
 - Roles: `administrador` / `dependiente`; solo admin puede `DELETE /api/clientes/<id>` y usar `/api/usuarios`.
 - Validación duplicada: `frontend/js/clientes.js` ↔ `backend/routes/clientes.py` (DNI 11 dígitos, teléfono ≥7 sin empezar por 0, email) y `frontend/js/usuarios.js` ↔ `backend/routes/usuarios.py`. Cambiar ambas capas. Los catálogos validan en `frontend/js/<modulo>.js` y `backend/routes/catalogos_admin.py`.
 - `personal` no tiene columna `tarifaHora`: el costo de un tratamiento es solo el de sus materiales (`precio` lo recalculan los triggers de SQLite). Si se quiere mano de obra, hay que añadir la columna y su trigger.
