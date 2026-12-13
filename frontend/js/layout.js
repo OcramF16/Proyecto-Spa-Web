@@ -61,6 +61,7 @@ function pintarInterfaz(usuario, rol) {
             try { await window.api('/api/auth/logout', { method: 'POST' }); } catch (error) { /* igual cerramos */ }
             localStorage.removeItem('usuario');
             localStorage.removeItem('rol');
+            sessionStorage.removeItem('csrf_token');
             window.location.href = '../index.html';
         });
     }
@@ -83,6 +84,9 @@ async function verificarSesion() {
         const datos = await window.api('/api/auth/me');
         localStorage.setItem('usuario', datos.usuario);
         localStorage.setItem('rol', datos.rol);
+        // /me devuelve un token CSRF: guardarlo permite escribir también
+        // si la página se abre en otra pestaña (sessionStorage es por pestaña).
+        if (datos.csrf_token) sessionStorage.setItem('csrf_token', datos.csrf_token);
         pintarInterfaz(datos.usuario, datos.rol);
     } catch (error) {
         localStorage.removeItem('usuario');

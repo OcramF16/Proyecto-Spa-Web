@@ -9,30 +9,31 @@ const btnGuardar  = document.getElementById('btn-guardar');
 const divMensaje  = document.getElementById('mensaje');
 const modal       = new bootstrap.Modal(modalEl);
 
-function cargar() {
+async function cargar() {
   tabla.innerHTML = '';
-  const items = window.datos.categorias;
-
-  if (items.length === 0) {
-    tabla.innerHTML = `<tr><td colspan="2" class="text-center text-muted py-3">No hay categorías registradas.</td></tr>`;
-    return;
+  try {
+    const items = await window.api('/api/categorias');
+    if (items.length === 0) {
+      tabla.innerHTML = `<tr><td colspan="2" class="text-center text-muted py-3">No hay categorías registradas.</td></tr>`;
+      return;
+    }
+    items.forEach(function (c) {
+      const fila = document.createElement('tr');
+      fila.innerHTML = `
+        <td>${window.esc(c.nombreCategoria)}</td>
+        <td class="text-end">
+          <button class="btn btn-sm btn-outline-primary btn-editar" data-id="${c.codCategoria}">Editar</button>
+          <button class="btn btn-sm btn-outline-danger btn-eliminar" data-id="${c.codCategoria}">Eliminar</button>
+        </td>`;
+      tabla.appendChild(fila);
+    });
+    document.querySelectorAll('.btn-editar').forEach(btn =>
+      btn.addEventListener('click', () => abrirEditar(Number(btn.dataset.id), items)));
+    document.querySelectorAll('.btn-eliminar').forEach(btn =>
+      btn.addEventListener('click', () => eliminar(Number(btn.dataset.id))));
+  } catch (error) {
+    mostrarMensaje(window.textoError(error), 'danger');
   }
-
-  items.forEach(function (c) {
-    const fila = document.createElement('tr');
-    fila.innerHTML = `
-      <td>${c.nombreCategoria}</td>
-      <td class="text-end">
-        <button class="btn btn-sm btn-outline-primary btn-editar" data-id="${c.codCategoria}">Editar</button>
-        <button class="btn btn-sm btn-outline-danger btn-eliminar" data-id="${c.codCategoria}">Eliminar</button>
-      </td>`;
-    tabla.appendChild(fila);
-  });
-
-  document.querySelectorAll('.btn-editar').forEach(btn =>
-    btn.addEventListener('click', () => abrirEditar(Number(btn.dataset.id))));
-  document.querySelectorAll('.btn-eliminar').forEach(btn =>
-    btn.addEventListener('click', () => eliminar(Number(btn.dataset.id))));
 }
 
 btnNuevo.addEventListener('click', function () {
@@ -44,8 +45,8 @@ btnNuevo.addEventListener('click', function () {
   modal.show();
 });
 
-function abrirEditar(id) {
-  const item = window.datos.categorias.find(c => c.codCategoria === id);
+function abrirEditar(id, items) {
+  const item = items.find(c => c.codCategoria === id);
   if (!item) return;
   modalTitulo.textContent = 'Editar Categoría';
   inputId.value = item.codCategoria;
@@ -62,7 +63,7 @@ inputNombre.addEventListener('input', function () {
   btnGuardar.disabled = !ok;
 });
 
-btnGuardar.addEventListener('click', function (e) {
+btnGuardar.addEventListener('click', async function (e) {
   e.preventDefault();
   const nombre = inputNombre.value.trim();
   if (nombre.length < 2) return;
@@ -70,37 +71,39 @@ btnGuardar.addEventListener('click', function (e) {
   const id = inputId.value;
   const datos = { nombreCategoria: nombre };
 
-  if (id === '') {
-    datos.codCategoria = window.datos.siguienteIdCategoria++;
-    window.datos.categorias.push(datos);
-    mostrarMensaje('Categoría creada correctamente.', 'success');
-  } else {
-    const i = window.datos.categorias.findIndex(c => c.codCategoria === Number(id));
-    if (i !== -1) {
-      datos.codCategoria = Number(id);
-      window.datos.categorias[i] = datos;
+  btnGuardar.disabled = true;
+  try {
+    if (id === '') {
+      await window.api('/api/categorias', { method: 'POST', body: JSON.stringify(datos) });
+      mostrarMensaje('Categoría creada correctamente.', 'success');
+    } else {
+      await window.api('/api/categorias/' + id, { method: 'PUT', body: JSON.stringify(datos) });
       mostrarMensaje('Categoría actualizada correctamente.', 'success');
     }
+    modal.hide();
+    cargar();
+  } catch (error) {
+    mostrarMensaje(window.textoError(error), 'danger');
+    btnGuardar.disabled = false;
   }
-
-  modal.hide();
-  cargar();
 });
 
-function eliminar(id) {
-  const item = window.datos.categorias.find(c => c.codCategoria === id);
-  if (!item) return;
-  if (!confirm(`¿Eliminar la categoría ${item.nombreCategoria}?`)) return;
-  window.datos.categorias = window.datos.categorias.filter(c => c.codCategoria !== id);
-  mostrarMensaje('Categoría eliminada correctamente.', 'success');
-  cargar();
+async function eliminar(id) {
+  if (!confirm('¿Eliminar esta categoría?')) return;
+  try {
+    await window.api('/api/categorias/' + id, { method: 'DELETE' });
+    mostrarMensaje('Categoría eliminada correctamente.', 'success');
+    cargar();
+  } catch (error) {
+    mostrarMensaje(window.textoError(error), 'danger');
+  }
 }
 
 function mostrarMensaje(texto, tipo) {
   divMensaje.textContent = texto;
   divMensaje.className = 'alert alert-' + tipo;
   divMensaje.classList.remove('d-none');
-  setTimeout(() => divMensaje.classList.add('d-none'), 3000);
+  setTimeout(() => divMensaje.classList.add('d-none'), 4000);
 }
 
 cargar();

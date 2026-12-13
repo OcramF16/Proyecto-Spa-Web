@@ -16,19 +16,21 @@
     </nav>
     <main class="flex-grow-1 p-4">
       <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>Ventas de Paquetes</h2>
-        <button class="btn btn-primary" id="btn-nuevo">+ Nueva Venta</button>
+        <h2 data-i18n="ventas">Ventas de Paquetes</h2>
+        <button class="btn btn-primary" id="btn-nuevo" data-i18n="nuevaVenta">+ Nueva Venta</button>
       </div>
       <div id="mensaje" class="alert d-none"></div>
       <div class="card shadow-sm"><div class="card-body p-0">
+        <div class="table-responsive">
         <table class="table table-hover mb-0">
           <thead class="table-light"><tr>
             <th>Fecha Compra</th><th>Cliente</th><th>Paquete</th>
             <th>Inicio</th><th>Fin</th><th>Precio</th>
-            <th class="text-end">Acciones</th>
+            <th class="text-end" data-i18n="acciones">Acciones</th>
           </tr></thead>
           <tbody id="tabla"></tbody>
         </table>
+        </div>
       </div></div>
     </main>
   </div>
@@ -44,32 +46,40 @@
           <form id="form">
             <input type="hidden" id="item-id">
             <div class="row">
-              <div class="col-md-6 mb-3"><label class="form-label">Cliente</label>
-                <select class="form-select" id="v-cliente"></select></div>
-              <div class="col-md-6 mb-3"><label class="form-label">Paquete</label>
-                <select class="form-select" id="v-paquete"></select></div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Cliente</label>
+                <input type="text" class="form-control" id="v-cliente-busqueda"
+                       list="dl-clientes-venta" placeholder="Escriba nombre o DNI..." autocomplete="off">
+                <datalist id="dl-clientes-venta"></datalist>
+                <input type="hidden" id="v-cliente">
+              </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Paquete</label>
+                <select class="form-select" id="v-paquete"></select>
+              </div>
               <div class="col-md-4 mb-3"><label class="form-label">Fecha Compra</label>
                 <input type="date" class="form-control" id="v-compra" required></div>
               <div class="col-md-4 mb-3"><label class="form-label">Fecha Inicio</label>
                 <input type="date" class="form-control" id="v-inicio" required></div>
               <div class="col-md-4 mb-3"><label class="form-label">Fecha Fin</label>
                 <input type="date" class="form-control" id="v-fin" required></div>
-              <div class="col-md-6 mb-3"><label class="form-label">Precio (auto)</label>
-                <input type="text" class="form-control" id="v-precio" readonly></div>
+              <div class="col-md-6 mb-3"><label class="form-label">Precio</label>
+                <input type="text" class="form-control" id="v-precio" readonly>
+                <div class="form-text">Se autocompleta con el precio del paquete.</div>
+              </div>
             </div>
           </form>
         </div>
         <div class="modal-footer">
-          <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-          <button class="btn btn-primary" id="btn-guardar">Guardar</button>
+          <button class="btn btn-secondary" data-bs-dismiss="modal" data-i18n="cancelar">Cancelar</button>
+          <button class="btn btn-primary" id="btn-guardar" data-i18n="guardar">Guardar</button>
         </div>
       </div>
     </div>
   </div>
   <script src="../js/bootstrap.bundle.min.js"></script>
-    <script src="../js/api.js"></script>
-    <script src="../js/i18n.js"></script>
-  <script src="../js/data.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/i18n.js"></script>
   <script src="../js/layout.js"></script>
   <script src="../js/ventas.js"></script>
 </body>

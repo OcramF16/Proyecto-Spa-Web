@@ -33,10 +33,22 @@ async function cargarClientes() {
                 <td>${window.esc(cliente.telefono || '-')}</td>
                 <td>${window.esc(cliente.email)}</td>
                 <td class="text-end">
-                    <button class="btn btn-sm btn-outline-primary" onclick="abrirEditar(${cliente.idcliente})">${t('editar')}</button>
-                    <button class="btn btn-sm btn-outline-danger btn-eliminar" onclick="eliminarCliente(${cliente.idcliente})">${t('eliminar')}</button>
+                    <button class="btn btn-sm btn-outline-primary" data-editar="${cliente.idcliente}">${t('editar')}</button>
+                    <button class="btn btn-sm btn-outline-danger btn-eliminar" data-eliminar="${cliente.idcliente}">${t('eliminar')}</button>
                 </td>`;
             tablaClientes.appendChild(fila);
+        });
+
+        // Sin onclick inline: el CSP del backend bloquea los manejadores inline.
+        document.querySelectorAll('[data-editar]').forEach(function (boton) {
+            boton.addEventListener('click', function () {
+                abrirEditar(Number(boton.dataset.editar));
+            });
+        });
+        document.querySelectorAll('[data-eliminar]').forEach(function (boton) {
+            boton.addEventListener('click', function () {
+                eliminarCliente(Number(boton.dataset.eliminar));
+            });
         });
 
         const rol = window.rolActual || localStorage.getItem('rol');

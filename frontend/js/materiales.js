@@ -12,33 +12,34 @@ const btnGuardar  = document.getElementById('btn-guardar');
 const divMensaje  = document.getElementById('mensaje');
 const modal       = new bootstrap.Modal(modalEl);
 
-function cargar() {
+async function cargar() {
   tabla.innerHTML = '';
-  const items = window.datos.materiales;
-
-  if (items.length === 0) {
-    tabla.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-3">No hay materiales registrados.</td></tr>`;
-    return;
+  try {
+    const items = await window.api('/api/materiales');
+    if (items.length === 0) {
+      tabla.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-3">No hay materiales registrados.</td></tr>`;
+      return;
+    }
+    items.forEach(function (m) {
+      const fila = document.createElement('tr');
+      fila.innerHTML = `
+        <td>${window.esc(m.nombreMaterial)}</td>
+        <td>${window.esc(m.unidad)}</td>
+        <td>${Number(m.stock).toFixed(2)}</td>
+        <td>$${Number(m.precioUnidad).toFixed(2)}</td>
+        <td class="text-end">
+          <button class="btn btn-sm btn-outline-primary btn-editar" data-id="${m.idmaterial}">Editar</button>
+          <button class="btn btn-sm btn-outline-danger btn-eliminar" data-id="${m.idmaterial}">Eliminar</button>
+        </td>`;
+      tabla.appendChild(fila);
+    });
+    document.querySelectorAll('.btn-editar').forEach(btn =>
+      btn.addEventListener('click', () => abrirEditar(Number(btn.dataset.id), items)));
+    document.querySelectorAll('.btn-eliminar').forEach(btn =>
+      btn.addEventListener('click', () => eliminar(Number(btn.dataset.id))));
+  } catch (error) {
+    mostrarMensaje(window.textoError(error), 'danger');
   }
-
-  items.forEach(function (m) {
-    const fila = document.createElement('tr');
-    fila.innerHTML = `
-      <td>${m.nombreMaterial}</td>
-      <td>${m.unidad}</td>
-      <td>${m.stock}</td>
-      <td>$${m.precioUnidad.toFixed(2)}</td>
-      <td class="text-end">
-        <button class="btn btn-sm btn-outline-primary btn-editar" data-id="${m.idmaterial}">Editar</button>
-        <button class="btn btn-sm btn-outline-danger btn-eliminar" data-id="${m.idmaterial}">Eliminar</button>
-      </td>`;
-    tabla.appendChild(fila);
-  });
-
-  document.querySelectorAll('.btn-editar').forEach(btn =>
-    btn.addEventListener('click', () => abrirEditar(Number(btn.dataset.id))));
-  document.querySelectorAll('.btn-eliminar').forEach(btn =>
-    btn.addEventListener('click', () => eliminar(Number(btn.dataset.id))));
 }
 
 btnNuevo.addEventListener('click', function () {
@@ -50,8 +51,8 @@ btnNuevo.addEventListener('click', function () {
   modal.show();
 });
 
-function abrirEditar(id) {
-  const item = window.datos.materiales.find(m => m.idmaterial === id);
+function abrirEditar(id, items) {
+  const item = items.find(m => m.idmaterial === id);
   if (!item) return;
   modalTitulo.textContent = 'Editar Material';
   inputId.value = item.idmaterial;
@@ -99,7 +100,7 @@ function limpiarValidaciones() {
     i.classList.remove('is-invalid'));
 }
 
-btnGuardar.addEventListener('click', function (e) {
+btnGuardar.addEventListener('click', async function (e) {
   e.preventDefault();
   if (!validar()) return;
 
@@ -111,37 +112,39 @@ btnGuardar.addEventListener('click', function (e) {
     precioUnidad: Number(inputPrecio.value)
   };
 
-  if (id === '') {
-    datos.idmaterial = window.datos.siguienteIdMaterial++;
-    window.datos.materiales.push(datos);
-    mostrarMensaje('Material creado correctamente.', 'success');
-  } else {
-    const i = window.datos.materiales.findIndex(m => m.idmaterial === Number(id));
-    if (i !== -1) {
-      datos.idmaterial = Number(id);
-      window.datos.materiales[i] = datos;
+  btnGuardar.disabled = true;
+  try {
+    if (id === '') {
+      await window.api('/api/materiales', { method: 'POST', body: JSON.stringify(datos) });
+      mostrarMensaje('Material creado correctamente.', 'success');
+    } else {
+      await window.api('/api/materiales/' + id, { method: 'PUT', body: JSON.stringify(datos) });
       mostrarMensaje('Material actualizado correctamente.', 'success');
     }
+    modal.hide();
+    cargar();
+  } catch (error) {
+    mostrarMensaje(window.textoError(error), 'danger');
+    btnGuardar.disabled = false;
   }
-
-  modal.hide();
-  cargar();
 });
 
-function eliminar(id) {
-  const item = window.datos.materiales.find(m => m.idmaterial === id);
-  if (!item) return;
-  if (!confirm(`¿Eliminar el material ${item.nombreMaterial}?`)) return;
-  window.datos.materiales = window.datos.materiales.filter(m => m.idmaterial !== id);
-  mostrarMensaje('Material eliminado correctamente.', 'success');
-  cargar();
+async function eliminar(id) {
+  if (!confirm('¿Eliminar este material?')) return;
+  try {
+    await window.api('/api/materiales/' + id, { method: 'DELETE' });
+    mostrarMensaje('Material eliminado correctamente.', 'success');
+    cargar();
+  } catch (error) {
+    mostrarMensaje(window.textoError(error), 'danger');
+  }
 }
 
 function mostrarMensaje(texto, tipo) {
   divMensaje.textContent = texto;
   divMensaje.className = 'alert alert-' + tipo;
   divMensaje.classList.remove('d-none');
-  setTimeout(() => divMensaje.classList.add('d-none'), 3000);
+  setTimeout(() => divMensaje.classList.add('d-none'), 4000);
 }
 
 cargar();

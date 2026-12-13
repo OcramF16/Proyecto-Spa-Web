@@ -109,3 +109,8 @@ h3{
         font-size: 1.5rem;
     }
 }
+
+/* El textarea de observaciones no debe redimensionarse y romper el modal */
+#c-obs{
+    resize: none;
+}

@@ -28,6 +28,7 @@ formLogin.addEventListener('submit', async function (evento) {
 
         localStorage.setItem('usuario', datos.usuario);
         localStorage.setItem('rol', datos.rol);
+        sessionStorage.setItem('csrf_token', datos.csrf_token);
         window.location.href = 'pages/dashboard.html';
     } catch (error) {
         mostrarError(error.message || 'No se pudo iniciar sesión.');

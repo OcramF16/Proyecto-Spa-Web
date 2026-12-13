@@ -13,56 +13,67 @@ const inputDir    = document.getElementById('p-direccion');
 const inputArea   = document.getElementById('p-area');
 const inputDist   = document.getElementById('p-distrito');
 const inputTipo   = document.getElementById('p-tipo');
-const inputTarifa = document.getElementById('p-tarifa');
 const btnGuardar  = document.getElementById('btn-guardar');
 const divMensaje  = document.getElementById('mensaje');
 const modal       = new bootstrap.Modal(modalEl);
 
+let areasCache = [];
+let distritosCache = [];
+
+async function cargar() {
+  tabla.innerHTML = '';
+  try {
+    const resultados = await Promise.all([
+      window.api('/api/personal'),
+      window.api('/api/areas'),
+      window.api('/api/distritos')
+    ]);
+    const items = resultados[0];
+    areasCache = resultados[1];
+    distritosCache = resultados[2];
+
+    if (items.length === 0) {
+      tabla.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">No hay empleados.</td></tr>`;
+      return;
+    }
+    items.forEach(function (p) {
+      const fila = document.createElement('tr');
+      fila.innerHTML = `
+        <td>${window.esc(p.nombreEmpleado)}</td>
+        <td>${window.esc(p.especialidad)}</td>
+        <td>${window.esc(p.nombreArea)}</td>
+        <td>${window.esc(p.nombreDistrito)}</td>
+        <td>${window.esc(p.tipoEmpleado)}</td>
+        <td class="text-end">
+          <button class="btn btn-sm btn-outline-primary btn-editar" data-id="${p.idEmpleado}">Editar</button>
+          <button class="btn btn-sm btn-outline-danger btn-eliminar" data-id="${p.idEmpleado}">Eliminar</button>
+        </td>`;
+      tabla.appendChild(fila);
+    });
+    document.querySelectorAll('.btn-editar').forEach(btn =>
+      btn.addEventListener('click', () => abrirEditar(Number(btn.dataset.id), items)));
+    document.querySelectorAll('.btn-eliminar').forEach(btn =>
+      btn.addEventListener('click', () => eliminar(Number(btn.dataset.id))));
+  } catch (error) {
+    mostrarMensaje(window.textoError(error), 'danger');
+  }
+}
+
 function llenarCombos() {
   inputArea.innerHTML = '';
-  window.datos.areas.forEach(a => {
+  areasCache.forEach(a => {
     const op = document.createElement('option');
     op.value = a.idarea;
     op.textContent = a.nombreArea;
     inputArea.appendChild(op);
   });
   inputDist.innerHTML = '';
-  window.datos.distritos.forEach(d => {
+  distritosCache.forEach(d => {
     const op = document.createElement('option');
     op.value = d.codDistrito;
     op.textContent = d.nombreDistrito;
     inputDist.appendChild(op);
   });
-}
-
-function cargar() {
-  tabla.innerHTML = '';
-  const items = window.datos.personal;
-  if (items.length === 0) {
-    tabla.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-3">No hay empleados.</td></tr>`;
-    return;
-  }
-  items.forEach(function (p) {
-    const area = window.datos.areas.find(a => a.idarea === p.area_idarea);
-    const dist = window.datos.distritos.find(d => d.codDistrito === p.distrito_codDistrito);
-    const fila = document.createElement('tr');
-    fila.innerHTML = `
-      <td>${p.nombreEmpleado}</td>
-      <td>${p.especialidad}</td>
-      <td>${area ? area.nombreArea : '-'}</td>
-      <td>${dist ? dist.nombreDistrito : '-'}</td>
-      <td>${p.tipoEmpleado}</td>
-      <td>$${p.tarifaHora.toFixed(2)}</td>
-      <td class="text-end">
-        <button class="btn btn-sm btn-outline-primary btn-editar" data-id="${p.idEmpleado}">Editar</button>
-        <button class="btn btn-sm btn-outline-danger btn-eliminar" data-id="${p.idEmpleado}">Eliminar</button>
-      </td>`;
-    tabla.appendChild(fila);
-  });
-  document.querySelectorAll('.btn-editar').forEach(btn =>
-    btn.addEventListener('click', () => abrirEditar(Number(btn.dataset.id))));
-  document.querySelectorAll('.btn-eliminar').forEach(btn =>
-    btn.addEventListener('click', () => eliminar(Number(btn.dataset.id))));
 }
 
 btnNuevo.addEventListener('click', function () {
@@ -71,11 +82,12 @@ btnNuevo.addEventListener('click', function () {
   inputId.value = '';
   llenarCombos();
   btnGuardar.disabled = true;
+  limpiarValidaciones();
   modal.show();
 });
 
-function abrirEditar(id) {
-  const item = window.datos.personal.find(p => p.idEmpleado === id);
+function abrirEditar(id, items) {
+  const item = items.find(p => p.idEmpleado === id);
   if (!item) return;
   modalTitulo.textContent = 'Editar Empleado';
   inputId.value = item.idEmpleado;
@@ -89,28 +101,42 @@ function abrirEditar(id) {
   inputArea.value = item.area_idarea;
   inputDist.value = item.distrito_codDistrito;
   inputTipo.value = item.tipoEmpleado;
-  inputTarifa.value = item.tarifaHora;
   btnGuardar.disabled = false;
+  limpiarValidaciones();
   modal.show();
 }
 
-[inputNombre, inputEsp, inputHoras, inputDni, inputTarifa].forEach(i =>
+[inputNombre, inputEsp, inputHoras, inputDni].forEach(i =>
   i.addEventListener('input', validar));
 
 function validar() {
   let valido = true;
-  if (inputNombre.value.trim().length < 2) valido = false;
-  if (inputEsp.value.trim().length < 2) valido = false;
-  if (!/^\d+$/.test(inputHoras.value.trim()) || Number(inputHoras.value) < 1) valido = false;
-  if (!/^\d{11}$/.test(inputDni.value.trim())) valido = false;
-  if (inputTarifa.value.trim() === '' || Number(inputTarifa.value) < 0) valido = false;
+  const marcar = (input, ok) => input.classList.toggle('is-invalid', !ok && input.value.trim().length > 0);
+
+  const nombreOk = inputNombre.value.trim().length >= 2;
+  const espOk = inputEsp.value.trim().length >= 2;
+  const horasOk = /^\d+$/.test(inputHoras.value.trim()) && Number(inputHoras.value) >= 1;
+  const dniOk = /^\d{11}$/.test(inputDni.value.trim());
+
+  marcar(inputNombre, nombreOk);
+  marcar(inputEsp, espOk);
+  marcar(inputHoras, horasOk);
+  marcar(inputDni, dniOk);
+
+  valido = nombreOk && espOk && horasOk && dniOk;
   btnGuardar.disabled = !valido;
   return valido;
 }
 
-btnGuardar.addEventListener('click', function (e) {
+function limpiarValidaciones() {
+  [inputNombre, inputEsp, inputHoras, inputDni].forEach(i =>
+    i.classList.remove('is-invalid'));
+}
+
+btnGuardar.addEventListener('click', async function (e) {
   e.preventDefault();
   if (!validar()) return;
+
   const id = inputId.value;
   const datos = {
     nombreEmpleado: inputNombre.value.trim(),
@@ -121,38 +147,42 @@ btnGuardar.addEventListener('click', function (e) {
     direccion: inputDir.value.trim() || null,
     area_idarea: Number(inputArea.value),
     distrito_codDistrito: Number(inputDist.value),
-    tipoEmpleado: inputTipo.value,
-    tarifaHora: Number(inputTarifa.value)
+    tipoEmpleado: inputTipo.value
   };
-  if (id === '') {
-    datos.idEmpleado = window.datos.siguienteIdPersonal++;
-    window.datos.personal.push(datos);
-    mostrarMensaje('Empleado creado correctamente.', 'success');
-  } else {
-    const i = window.datos.personal.findIndex(p => p.idEmpleado === Number(id));
-    if (i !== -1) {
-      datos.idEmpleado = Number(id);
-      window.datos.personal[i] = datos;
-      mostrarMensaje('Empleado actualizado.', 'success');
+
+  btnGuardar.disabled = true;
+  try {
+    if (id === '') {
+      await window.api('/api/personal', { method: 'POST', body: JSON.stringify(datos) });
+      mostrarMensaje('Empleado creado correctamente.', 'success');
+    } else {
+      await window.api('/api/personal/' + id, { method: 'PUT', body: JSON.stringify(datos) });
+      mostrarMensaje('Empleado actualizado correctamente.', 'success');
     }
+    modal.hide();
+    cargar();
+  } catch (error) {
+    mostrarMensaje(window.textoError(error), 'danger');
+    btnGuardar.disabled = false;
   }
-  modal.hide(); cargar();
 });
 
-function eliminar(id) {
-  const item = window.datos.personal.find(p => p.idEmpleado === id);
-  if (!item) return;
-  if (!confirm(`¿Eliminar a ${item.nombreEmpleado}?`)) return;
-  window.datos.personal = window.datos.personal.filter(p => p.idEmpleado !== id);
-  mostrarMensaje('Empleado eliminado.', 'success');
-  cargar();
+async function eliminar(id) {
+  if (!confirm('¿Eliminar este empleado?')) return;
+  try {
+    await window.api('/api/personal/' + id, { method: 'DELETE' });
+    mostrarMensaje('Empleado eliminado correctamente.', 'success');
+    cargar();
+  } catch (error) {
+    mostrarMensaje(window.textoError(error), 'danger');
+  }
 }
 
-function mostrarMensaje(t, tipo) {
-  divMensaje.textContent = t;
+function mostrarMensaje(texto, tipo) {
+  divMensaje.textContent = texto;
   divMensaje.className = 'alert alert-' + tipo;
   divMensaje.classList.remove('d-none');
-  setTimeout(() => divMensaje.classList.add('d-none'), 3000);
+  setTimeout(() => divMensaje.classList.add('d-none'), 4000);
 }
 
 cargar();

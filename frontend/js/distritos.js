@@ -9,34 +9,35 @@ const btnGuardar  = document.getElementById('btn-guardar');
 const divMensaje  = document.getElementById('mensaje');
 const modal       = new bootstrap.Modal(modalEl);
 
-function cargar() {
+async function cargar() {
   tabla.innerHTML = '';
-  const items = window.datos.distritos;
-
-  if (items.length === 0) {
-    tabla.innerHTML = `<tr><td colspan="2" class="text-center text-muted py-3">No hay categorías registradas.</td></tr>`;
-    return;
+  try {
+    const items = await window.api('/api/distritos');
+    if (items.length === 0) {
+      tabla.innerHTML = `<tr><td colspan="2" class="text-center text-muted py-3">No hay distritos registrados.</td></tr>`;
+      return;
+    }
+    items.forEach(function (d) {
+      const fila = document.createElement('tr');
+      fila.innerHTML = `
+        <td>${window.esc(d.nombreDistrito)}</td>
+        <td class="text-end">
+          <button class="btn btn-sm btn-outline-primary btn-editar" data-id="${d.codDistrito}">Editar</button>
+          <button class="btn btn-sm btn-outline-danger btn-eliminar" data-id="${d.codDistrito}">Eliminar</button>
+        </td>`;
+      tabla.appendChild(fila);
+    });
+    document.querySelectorAll('.btn-editar').forEach(btn =>
+      btn.addEventListener('click', () => abrirEditar(Number(btn.dataset.id), items)));
+    document.querySelectorAll('.btn-eliminar').forEach(btn =>
+      btn.addEventListener('click', () => eliminar(Number(btn.dataset.id))));
+  } catch (error) {
+    mostrarMensaje(window.textoError(error), 'danger');
   }
-
-  items.forEach(function (c) {
-    const fila = document.createElement('tr');
-    fila.innerHTML = `
-      <td>${c.nombreDistrito}</td>
-      <td class="text-end">
-        <button class="btn btn-sm btn-outline-primary btn-editar" data-id="${c.codDistrito}">Editar</button>
-        <button class="btn btn-sm btn-outline-danger btn-eliminar" data-id="${c.codDistrito}">Eliminar</button>
-      </td>`;
-    tabla.appendChild(fila);
-  });
-
-  document.querySelectorAll('.btn-editar').forEach(btn =>
-    btn.addEventListener('click', () => abrirEditar(Number(btn.dataset.id))));
-  document.querySelectorAll('.btn-eliminar').forEach(btn =>
-    btn.addEventListener('click', () => eliminar(Number(btn.dataset.id))));
 }
 
 btnNuevo.addEventListener('click', function () {
-  modalTitulo.textContent = 'Nueva Distrito';
+  modalTitulo.textContent = 'Nuevo Distrito';
   form.reset();
   inputId.value = '';
   btnGuardar.disabled = true;
@@ -44,8 +45,8 @@ btnNuevo.addEventListener('click', function () {
   modal.show();
 });
 
-function abrirEditar(id) {
-  const item = window.datos.distritos.find(c => c.codDistrito === id);
+function abrirEditar(id, items) {
+  const item = items.find(d => d.codDistrito === id);
   if (!item) return;
   modalTitulo.textContent = 'Editar Distrito';
   inputId.value = item.codDistrito;
@@ -62,7 +63,7 @@ inputNombre.addEventListener('input', function () {
   btnGuardar.disabled = !ok;
 });
 
-btnGuardar.addEventListener('click', function (e) {
+btnGuardar.addEventListener('click', async function (e) {
   e.preventDefault();
   const nombre = inputNombre.value.trim();
   if (nombre.length < 2) return;
@@ -70,37 +71,39 @@ btnGuardar.addEventListener('click', function (e) {
   const id = inputId.value;
   const datos = { nombreDistrito: nombre };
 
-  if (id === '') {
-    datos.codDistrito = window.datos.siguienteIdDistrito++;
-    window.datos.distritos.push(datos);
-    mostrarMensaje('Distrito creado correctamente.', 'success');
-  } else {
-    const i = window.datos.distritos.findIndex(c => c.codDistrito === Number(id));
-    if (i !== -1) {
-      datos.codDistrito = Number(id);
-      window.datos.distritos[i] = datos;
+  btnGuardar.disabled = true;
+  try {
+    if (id === '') {
+      await window.api('/api/distritos', { method: 'POST', body: JSON.stringify(datos) });
+      mostrarMensaje('Distrito creado correctamente.', 'success');
+    } else {
+      await window.api('/api/distritos/' + id, { method: 'PUT', body: JSON.stringify(datos) });
       mostrarMensaje('Distrito actualizado correctamente.', 'success');
     }
+    modal.hide();
+    cargar();
+  } catch (error) {
+    mostrarMensaje(window.textoError(error), 'danger');
+    btnGuardar.disabled = false;
   }
-
-  modal.hide();
-  cargar();
 });
 
-function eliminar(id) {
-  const item = window.datos.distritos.find(c => c.codDistrito === id);
-  if (!item) return;
-  if (!confirm(`¿Eliminar la categoría ${item.nombreDistrito}?`)) return;
-  window.datos.distritos = window.datos.distritos.filter(c => c.codDistrito !== id);
-  mostrarMensaje('Distrito eliminado correctamente.', 'success');
-  cargar();
+async function eliminar(id) {
+  if (!confirm('¿Eliminar este distrito?')) return;
+  try {
+    await window.api('/api/distritos/' + id, { method: 'DELETE' });
+    mostrarMensaje('Distrito eliminado correctamente.', 'success');
+    cargar();
+  } catch (error) {
+    mostrarMensaje(window.textoError(error), 'danger');
+  }
 }
 
 function mostrarMensaje(texto, tipo) {
   divMensaje.textContent = texto;
   divMensaje.className = 'alert alert-' + tipo;
   divMensaje.classList.remove('d-none');
-  setTimeout(() => divMensaje.classList.add('d-none'), 3000);
+  setTimeout(() => divMensaje.classList.add('d-none'), 4000);
 }
 
 cargar();
