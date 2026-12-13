@@ -19,6 +19,9 @@ __pycache__/
 instance/
 *.log
 
+# Base de datos local y artefactos de pruebas
 SPA.db
 cookies.txt
+dep.txt
+pruebas_bloque_A
 pruebas_bloqueA.py

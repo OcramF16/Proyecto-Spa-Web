@@ -81,6 +81,8 @@ def login():
     if not usuario or not check_password_hash(usuario["password_hash"], password):
         return jsonify(error="Usuario o contraseña incorrectos."), 401
 
+    # Un login correcto no debe contar para el límite de intentos.
+    _intentos_login.pop(ip, None)
     session.clear()
     session["idusuario"] = usuario["idusuario"]
     session["usuario"] = usuario["username"]

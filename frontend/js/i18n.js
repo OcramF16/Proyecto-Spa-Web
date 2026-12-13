@@ -56,3 +56,9 @@ window.cambiarIdioma = function () {
     localStorage.setItem('idioma', idioma);
     window.location.reload();
 };
+
+// Se aplica solo al cargar: así las páginas 404/403 no necesitan <script> inline,
+// que el CSP del backend bloquea.
+document.addEventListener('DOMContentLoaded', function () {
+    window.aplicarI18n();
+});

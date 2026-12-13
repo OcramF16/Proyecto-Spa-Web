@@ -8,22 +8,37 @@ const inputUsername = document.getElementById('usuario-username');
 const inputPassword = document.getElementById('usuario-password');
 const inputRol = document.getElementById('usuario-rol');
 const mensajeUsuarios = document.getElementById('mensaje-usuarios');
+const usuariosPorId = {};
 
 async function cargar() {
     try {
         const usuarios = await window.api('/api/usuarios');
         tablaUsuarios.innerHTML = '';
         usuarios.forEach(function (usuario) {
+            usuariosPorId[usuario.idusuario] = usuario;
             const fila = document.createElement('tr');
             fila.innerHTML = `
                 <td>${window.esc(usuario.username)}</td>
                 <td>${window.esc(usuario.rol)}</td>
                 <td>${usuario.activo ? 'Sí' : 'No'}</td>
                 <td class="text-end">
-                    <button class="btn btn-sm btn-outline-primary" onclick="editarUsuario(${usuario.idusuario}, '${window.esc(usuario.username)}', '${window.esc(usuario.rol)}')">${t('editar')}</button>
-                    <button class="btn btn-sm btn-outline-danger" onclick="borrarUsuario(${usuario.idusuario})">${t('eliminar')}</button>
+                    <button class="btn btn-sm btn-outline-primary" data-editar="${usuario.idusuario}">${t('editar')}</button>
+                    <button class="btn btn-sm btn-outline-danger" data-eliminar="${usuario.idusuario}">${t('eliminar')}</button>
                 </td>`;
             tablaUsuarios.appendChild(fila);
+        });
+
+        // Sin onclick inline: el CSP del backend bloquea los manejadores inline.
+        document.querySelectorAll('[data-editar]').forEach(function (boton) {
+            boton.addEventListener('click', function () {
+                const usuario = usuariosPorId[Number(boton.dataset.editar)];
+                if (usuario) editarUsuario(usuario.idusuario, usuario.username, usuario.rol);
+            });
+        });
+        document.querySelectorAll('[data-eliminar]').forEach(function (boton) {
+            boton.addEventListener('click', function () {
+                borrarUsuario(Number(boton.dataset.eliminar));
+            });
         });
     } catch (error) {
         aviso(error.message, 'danger');
