@@ -21,12 +21,20 @@ function actualizarFiltros() {
     });
 }
 
-function construirQuery() {
-    const params = new URLSearchParams();
+function construirParametros() {
+    const parametros = {};
     const necesarios = (definiciones[claveActual()] || {}).params || [];
     necesarios.forEach(function (nombre) {
         const campo = document.querySelector(`[data-param="${nombre}"] input`);
-        if (campo && campo.value.trim()) params.set(nombre, campo.value.trim());
+        if (campo && campo.value.trim()) parametros[nombre] = campo.value.trim();
+    });
+    return parametros;
+}
+
+function construirQuery() {
+    const params = new URLSearchParams();
+    Object.entries(construirParametros()).forEach(function (entrada) {
+        params.set(entrada[0], entrada[1]);
     });
     return params.toString();
 }
@@ -104,17 +112,22 @@ btnCorreo.addEventListener('click', async function () {
         return;
     }
     try {
+        const nombreReporte = (definiciones[claveActual()] || {}).nombre || claveActual();
         const datos = await window.api('/api/notificaciones/correo', {
             method: 'POST',
             body: JSON.stringify({
                 destinatario: inputCorreo.value.trim(),
-                asunto: 'Reporte Clínica SPA',
-                mensaje: `Se generó el reporte "${(definiciones[claveActual()] || {}).nombre || claveActual()}" desde la web.`
+                asunto: `Reporte Clínica SPA - ${nombreReporte}`,
+                mensaje: `Adjuntamos el reporte "${nombreReporte}" generado desde la web.`,
+                reporte: claveActual(),
+                parametros: construirParametros()
             })
         });
-        aviso(datos.simulado ? 'Correo simulado (sin SMTP configurado).' : 'Correo enviado.', 'success');
+        aviso(datos.simulado
+            ? 'Correo simulado con PDF adjunto (sin SMTP configurado).'
+            : 'Correo enviado con el PDF adjunto.', 'success');
     } catch (error) {
-        aviso(error.message, 'danger');
+        aviso(window.textoError(error), 'danger');
     }
 });
 

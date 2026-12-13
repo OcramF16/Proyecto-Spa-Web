@@ -29,8 +29,9 @@ class _AdaptadorDB:
         return query_one(sql, params)
 
 
-def _entero(nombre, defecto=None):
-    valor = request.args.get(nombre, "")
+def _entero(nombre, defecto=None, args=None):
+    args = request.args if args is None else args
+    valor = args.get(nombre, "")
     if not valor and defecto is not None:
         return defecto
     try:
@@ -39,17 +40,18 @@ def _entero(nombre, defecto=None):
         raise ValueError(f"{nombre} debe ser un número entero")
 
 
-def _fecha(nombre, defecto=None):
-    valor = request.args.get(nombre, "")
+def _fecha(nombre, defecto=None, args=None):
+    args = request.args if args is None else args
+    valor = args.get(nombre, "")
     if not valor and defecto is not None:
         return defecto
     try:
-        return date.fromisoformat(valor)
+        return date.fromisoformat(str(valor))
     except (TypeError, ValueError):
         raise ValueError(f"{nombre} debe tener formato AAAA-MM-DD")
 
 
-def _ejecutar(clave):
+def _ejecutar(clave, args=None):
     if clave not in REPORTES:
         return None, (jsonify(error="Reporte no encontrado. Vea GET /api/reportes."), 404)
 
@@ -59,13 +61,13 @@ def _ejecutar(clave):
     try:
         if clave == "discrepancias":
             datos = reportes.informe_discrepancias(
-                _entero("anio", hoy.year), _entero("mes", hoy.month)
+                _entero("anio", hoy.year, args), _entero("mes", hoy.month, args)
             )
         elif clave == "paquetes":
             datos = reportes.listado_paquetes_vendidos()
         elif clave == "ingresos":
             datos = reportes.informe_ingresos(
-                _entero("anio", hoy.year), _entero("mes", hoy.month)
+                _entero("anio", hoy.year, args), _entero("mes", hoy.month, args)
             )
         elif clave == "personal":
             datos = reportes.localizacion_personal()
@@ -73,12 +75,14 @@ def _ejecutar(clave):
             datos = reportes.top_3_tratamientos()
         elif clave == "historial":
             datos = reportes.historial_cliente(
-                _entero("idcliente"),
-                _fecha("fecha_inicio", date(hoy.year, 1, 1)),
-                _fecha("fecha_fin", hoy),
+                _entero("idcliente", None, args),
+                _fecha("fecha_inicio", date(hoy.year, 1, 1), args),
+                _fecha("fecha_fin", hoy, args),
             )
         else:
-            datos = reportes.empleados_que_atendieron_cliente(_entero("idcliente"))
+            datos = reportes.empleados_que_atendieron_cliente(
+                _entero("idcliente", None, args)
+            )
     except ValueError as error:
         return None, (jsonify(error=str(error)), 400)
 
@@ -99,6 +103,19 @@ def _tabular(datos):
     return columnas, filas
 
 
+def generar_pdf_reporte(clave, parametros=None):
+    """Genera el PDF de un reporte sin depender de `request.args`.
+
+    Devuelve (bytes_pdf, None) o (None, respuesta_de_error).
+    """
+    datos, error = _ejecutar(clave, parametros)
+    if error:
+        return None, error
+    columnas, filas = _tabular(datos)
+    titulo = f"Clínica SPA - {REPORTES[clave]['nombre']}"
+    return generar_pdf(titulo, columnas, filas), None
+
+
 @bp.get("")
 @requiere_rol()
 def indice():
@@ -115,13 +132,10 @@ def obtener(clave):
 @bp.get("/<clave>/pdf")
 @requiere_rol()
 def descargar_pdf(clave):
-    datos, error = _ejecutar(clave)
+    archivo, error = generar_pdf_reporte(clave)
     if error:
         return error
 
-    columnas, filas = _tabular(datos)
-    titulo = f"Clínica SPA - {REPORTES[clave]['nombre']}"
-    archivo = generar_pdf(titulo, columnas, filas)
     return Response(
         archivo,
         mimetype="application/pdf",

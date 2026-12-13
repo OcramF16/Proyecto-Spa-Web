@@ -4,6 +4,7 @@ import re
 from flask import Blueprint, jsonify, request
 
 from routes.auth import requiere_csrf, requiere_rol
+from routes.reportes import REPORTES, generar_pdf_reporte
 from utils.correo import enviar
 
 bp = Blueprint("notificaciones", __name__, url_prefix="/api/notificaciones")
@@ -24,4 +25,18 @@ def correo():
     if not mensaje:
         return jsonify(error="El mensaje no puede estar vacío."), 400
 
-    return jsonify(enviar(destinatario, asunto, mensaje))
+    # Adjunto opcional: generar el PDF del reporte indicado (clave + filtros).
+    reporte = str(datos.get("reporte", "")).strip()
+    adjuntos = None
+    if reporte:
+        if reporte not in REPORTES:
+            return jsonify(error="Reporte no válido."), 400
+        parametros = datos.get("parametros") or {}
+        if not isinstance(parametros, dict):
+            return jsonify(error="Parámetros de reporte inválidos."), 400
+        archivo, error = generar_pdf_reporte(reporte, parametros)
+        if error:
+            return error
+        adjuntos = [(f"reporte_{reporte}.pdf", archivo, "application/pdf")]
+
+    return jsonify(enviar(destinatario, asunto, mensaje, adjuntos=adjuntos))
