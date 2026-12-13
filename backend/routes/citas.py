@@ -124,6 +124,10 @@ def crear():
     errores, valores = _validar(request.get_json(silent=True), crear=True)
     if errores:
         return jsonify(error="Datos inválidos.", campos=errores), 400
+    if valores.get("idventa_paquete") is not None:
+        return jsonify(
+            error="Las citas de paquete se crean desde Ventas, no desde Citas."
+        ), 400
 
     modelo = Cita(AdaptadorFlask())
     try:
@@ -164,6 +168,12 @@ def actualizar(idcita):
         "cliente_idcliente": valores.get("cliente_idcliente", actual["cliente_idcliente"]),
         "idventa_paquete": valores.get("idventa_paquete", actual["idventa_paquete"]),
     }
+
+    # Una cita de paquete no puede desvincularse ni cambiar de tratamiento
+    # desde Citas; solo se gestionan sus estados y datos de agenda.
+    combinados["idventa_paquete"] = actual["idventa_paquete"]
+    if actual["idventa_paquete"] is not None:
+        combinados["tratamiento_idtratamiento"] = actual["tratamiento_idtratamiento"]
 
     modelo = Cita(AdaptadorFlask())
     try:

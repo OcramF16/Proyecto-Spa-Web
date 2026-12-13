@@ -1,4 +1,6 @@
-// Citas conectadas a la API, con autocompletado de cliente y tratamiento.
+// Citas: aquí solo se crean individuales. Las de paquete nacen desde Ventas
+// (una venta descuenta stock y genera N citas planificadas). Desde esta página
+// se gestionan los estados de todas las citas, incluidas las de paquete.
 const tabla = document.getElementById('tabla');
 const btnNuevo = document.getElementById('btn-nuevo');
 const modalEl = document.getElementById('modal');
@@ -8,18 +10,15 @@ const inputId = document.getElementById('item-id');
 const inputCliBusq = document.getElementById('c-cliente-busqueda');
 const inputCli = document.getElementById('c-cliente');
 const listaClientes = document.getElementById('dl-clientes');
-const inputTipo = document.getElementById('c-tipo');
 const inputFecha = document.getElementById('c-fecha');
 const inputHora = document.getElementById('c-hora');
 const inputTratBusq = document.getElementById('c-tratamiento-busqueda');
 const inputTrat = document.getElementById('c-tratamiento');
 const listaTrat = document.getElementById('dl-tratamientos');
-const inputVenta = document.getElementById('c-venta');
 const inputEstado = document.getElementById('c-estado');
 const inputPrecio = document.getElementById('c-precio');
 const inputObs = document.getElementById('c-obs');
-const divTrat = document.getElementById('div-tratamiento');
-const divVenta = document.getElementById('div-venta');
+const notaPaquete = document.getElementById('nota-paquete');
 const btnGuardar = document.getElementById('btn-guardar');
 const divMensaje = document.getElementById('mensaje');
 const modal = new bootstrap.Modal(modalEl);
@@ -27,13 +26,11 @@ const modal = new bootstrap.Modal(modalEl);
 let clientesMap = {};   // "María López (44444444444)" -> id
 let tratMap = {};       // "Masaje Relajante" -> {id, precio}
 let tratPrecios = {};   // id -> precio
-let ventaData = {};     // id -> {precio, tratamiento_principal, texto}
 
 async function cargarTodo() {
-    const [clientes, tratamientos, ventas] = await Promise.all([
+    const [clientes, tratamientos] = await Promise.all([
         window.api('/api/catalogos/clientes'),
         window.api('/api/catalogos/tratamientos'),
-        window.api('/api/catalogos/ventas'),
     ]);
     clientesMap = {}; listaClientes.innerHTML = '';
     clientes.forEach(c => {
@@ -50,19 +47,6 @@ async function cargarTodo() {
         const op = document.createElement('option');
         op.value = t.texto;
         listaTrat.appendChild(op);
-    });
-    ventaData = {};
-    inputVenta.innerHTML = '<option value="">-- Seleccione --</option>';
-    ventas.forEach(v => {
-        ventaData[v.id] = {
-            precio: Number(v.precioVenta),
-            tratamiento_principal: v.tratamiento_principal,
-            texto: v.texto,
-        };
-        const op = document.createElement('option');
-        op.value = v.id;
-        op.textContent = v.texto;
-        inputVenta.appendChild(op);
     });
 }
 
@@ -100,36 +84,14 @@ async function cargar() {
         document.querySelectorAll('[data-eliminar]').forEach(b =>
             b.addEventListener('click', () => eliminar(Number(b.dataset.eliminar))));
     } catch (error) {
-        aviso(error.message, 'danger');
+        aviso(window.textoError(error), 'danger');
     }
 }
 
 function actualizarPrecio() {
-    let precio = 0;
-    if (inputTipo.value === 'paquete' && inputVenta.value) {
-        const v = ventaData[Number(inputVenta.value)];
-        if (v && v.tratamiento_principal) {
-            precio = tratPrecios[v.tratamiento_principal] || 0;
-        }
-    } else if (inputTrat.value) {
-        precio = tratPrecios[Number(inputTrat.value)] || 0;
-    }
+    const precio = inputTrat.value ? (tratPrecios[Number(inputTrat.value)] || 0) : 0;
     inputPrecio.value = precio.toFixed(2);
 }
-
-inputTipo.addEventListener('change', () => {
-    if (inputTipo.value === 'paquete') {
-        divTrat.classList.add('d-none');
-        divVenta.classList.remove('d-none');
-        inputTrat.value = '';
-        inputTratBusq.value = '';
-    } else {
-        divTrat.classList.remove('d-none');
-        divVenta.classList.add('d-none');
-        inputVenta.value = '';
-    }
-    actualizarPrecio();
-});
 
 inputCliBusq.addEventListener('input', () => {
     inputCli.value = clientesMap[inputCliBusq.value] || '';
@@ -141,8 +103,6 @@ inputTratBusq.addEventListener('input', () => {
     actualizarPrecio();
 });
 
-inputVenta.addEventListener('change', actualizarPrecio);
-
 function limpiarFormulario() {
     form.reset();
     inputId.value = '';
@@ -150,11 +110,9 @@ function limpiarFormulario() {
     inputCliBusq.value = '';
     inputTrat.value = '';
     inputTratBusq.value = '';
-    inputVenta.value = '';
-    inputTipo.value = 'individual';
-    divTrat.classList.remove('d-none');
-    divVenta.classList.add('d-none');
+    inputTratBusq.disabled = false;
     inputPrecio.value = '0.00';
+    notaPaquete.classList.add('d-none');
 }
 
 btnNuevo.addEventListener('click', async () => {
@@ -163,7 +121,7 @@ btnNuevo.addEventListener('click', async () => {
     const hoy = new Date().toISOString().split('T')[0];
     inputFecha.value = hoy;
     inputHora.value = '10:00';
-    try { await cargarTodo(); } catch (e) { aviso(e.message, 'danger'); }
+    try { await cargarTodo(); } catch (e) { aviso(window.textoError(e), 'danger'); }
     modal.show();
 });
 
@@ -180,20 +138,17 @@ async function abrirEditar(id) {
         inputHora.value = (c.horaCita || '').length >= 16 ? c.horaCita.substring(11, 16) : (c.horaCita || '');
         inputEstado.value = c.estado;
         inputObs.value = c.observaciones || '';
+        const tratKey = Object.keys(tratMap).find(k => tratMap[k].id === c.tratamiento_idtratamiento);
+        if (tratKey) { inputTratBusq.value = tratKey; inputTrat.value = tratMap[tratKey].id; }
         if (c.idventa_paquete) {
-            inputTipo.value = 'paquete';
-            divTrat.classList.add('d-none');
-            divVenta.classList.remove('d-none');
-            inputVenta.value = c.idventa_paquete;
-        } else {
-            inputTipo.value = 'individual';
-            const tratKey = Object.keys(tratMap).find(k => tratMap[k].id === c.tratamiento_idtratamiento);
-            if (tratKey) { inputTratBusq.value = tratKey; inputTrat.value = tratMap[tratKey].id; }
+            // Cita generada por una venta: el tratamiento se mantiene fijo.
+            notaPaquete.classList.remove('d-none');
+            inputTratBusq.disabled = true;
         }
         actualizarPrecio();
         modal.show();
     } catch (error) {
-        aviso(error.message, 'danger');
+        aviso(window.textoError(error), 'danger');
     }
 }
 
@@ -201,6 +156,7 @@ btnGuardar.addEventListener('click', async (e) => {
     e.preventDefault();
     if (!inputFecha.value || !inputHora.value) { aviso('Fecha y hora son obligatorias.', 'danger'); return; }
     if (!inputCli.value) { aviso('Seleccione un cliente válido de la lista.', 'danger'); return; }
+    if (!inputTrat.value) { aviso('Seleccione un tratamiento válido.', 'danger'); return; }
 
     const datos = {
         cliente_idcliente: Number(inputCli.value),
@@ -210,21 +166,8 @@ btnGuardar.addEventListener('click', async (e) => {
         precioRegistrado: 0,
         observaciones: inputObs.value.trim() || null,
         idventa_paquete: null,
-        tratamiento_idtratamiento: null,
+        tratamiento_idtratamiento: Number(inputTrat.value),
     };
-
-    if (inputTipo.value === 'paquete') {
-        if (!inputVenta.value) { aviso('Seleccione una venta de paquete.', 'danger'); return; }
-        const v = ventaData[Number(inputVenta.value)];
-        if (!v || !v.tratamiento_principal) {
-            aviso('La venta no tiene tratamiento asociado.', 'danger'); return;
-        }
-        datos.idventa_paquete = Number(inputVenta.value);
-        datos.tratamiento_idtratamiento = v.tratamiento_principal;
-    } else {
-        if (!inputTrat.value) { aviso('Seleccione un tratamiento válido.', 'danger'); return; }
-        datos.tratamiento_idtratamiento = Number(inputTrat.value);
-    }
 
     try {
         if (inputId.value === '') {
@@ -237,8 +180,7 @@ btnGuardar.addEventListener('click', async (e) => {
         modal.hide();
         await cargar();
     } catch (error) {
-        const extra = error.campos ? ' ' + Object.values(error.campos)[0] : '';
-        aviso(error.message + extra, 'danger');
+        aviso(window.textoError(error), 'danger');
     }
 });
 
@@ -249,7 +191,7 @@ async function eliminar(id) {
         aviso('Cita eliminada.', 'success');
         await cargar();
     } catch (error) {
-        aviso(error.message, 'danger');
+        aviso(window.textoError(error), 'danger');
     }
 }
 

@@ -45,19 +45,12 @@
           <form id="form">
             <input type="hidden" id="item-id">
             <div class="row">
-              <div class="col-md-6 mb-3">
+              <div class="col-md-12 mb-3">
                 <label class="form-label">Cliente</label>
                 <input type="text" class="form-control" id="c-cliente-busqueda"
                        list="dl-clientes" placeholder="Escriba nombre o DNI..." autocomplete="off">
                 <datalist id="dl-clientes"></datalist>
                 <input type="hidden" id="c-cliente">
-              </div>
-              <div class="col-md-6 mb-3">
-                <label class="form-label">Tipo</label>
-                <select class="form-select" id="c-tipo">
-                  <option value="individual">Tratamiento individual</option>
-                  <option value="paquete">Paquete</option>
-                </select>
               </div>
               <div class="col-md-6 mb-3">
                 <label class="form-label">Fecha</label>
@@ -74,9 +67,11 @@
                 <datalist id="dl-tratamientos"></datalist>
                 <input type="hidden" id="c-tratamiento">
               </div>
-              <div class="col-md-12 mb-3 d-none" id="div-venta">
-                <label class="form-label">Venta de paquete</label>
-                <select class="form-select" id="c-venta"></select>
+              <div class="col-md-12 mb-3 d-none" id="nota-paquete">
+                <div class="alert alert-info mb-0 py-2 small">
+                  Esta cita pertenece a un paquete vendido. El tratamiento no se cambia desde aquí;
+                  solo puede actualizar fecha, hora, estado y observaciones.
+                </div>
               </div>
               <div class="col-md-6 mb-3">
                 <label class="form-label">Estado</label>

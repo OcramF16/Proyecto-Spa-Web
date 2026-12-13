@@ -11,7 +11,7 @@ markdown
 ## 1. Contexto
 
 - **Proyecto:** Clínica SPA — frontend estático + API Flask + SQLite.
-- **Rama de trabajo:** `bloque-a-seguridad` (parte de `main`).
+- **Rama de trabajo:** `frontend-anthony` (incluye `main` y los bloques A y B).
 - **Usuarios de prueba:** `marco/marco123` (admin), `anthony/anthony123` (admin), `dependiente/dep123` (dependiente).
 - **Arranque local:**
   ```bash
@@ -20,6 +20,7 @@ markdown
   python3 migrate.py
   python3 seed_usuarios.py
   python3 seed_datos.py        # 3 clientes, 2 tratamientos, 1 paquete, materiales, personal
+  python3 seed_demo.py         # venta + citas demo para que los reportes tengan datos
   python3 app.py               # http://127.0.0.1:5000
 2. Bloque A — Seguridad, roles y transacciones atómicas
 2.1 Qué se corrigió
@@ -81,28 +82,24 @@ Se acordó que la venta es el único punto de creación de citas de paquete. En 
 
 Motivo: hoy hay duplicación. Desde Citas se puede elegir "tipo=paquete", seleccionar una venta existente y crear otra cita sobre esa venta, dejando datos inconsistentes.
 
-Estado: decisión tomada, implementación pendiente. Ver P1.
+Estado: **implementado**. Citas solo crea individuales; el backend rechaza crear citas de paquete. Las citas de paquete se siguen editando (fecha, hora, estado, observaciones), pero conservan su venta y tratamiento.
 
-4.2 Inconsistencia conocida de precios
-BD: precio del tratamiento = solo materiales (126).
-
-Mock data.js (página Tratamientos, aún no conectada): materiales + mano de obra (140).
-
-Pendiente en P1: unificar. Opción (a) añadir mano de obra al trigger de BD, o (b) quitar mano de obra del mock.
+4.2 Inconsistencia de precios (resuelta)
+El precio del tratamiento es solo el costo de materiales (el trigger de SQLite lo recalcula). El mock `data.js` se eliminó y la página Tratamientos ya no muestra mano de obra. `personal` no tiene `tarifaHora`; si se quisiera mano de obra habría que añadir la columna y su trigger.
 
 5. Estado por requisito del profe
 Requisito	Estado	Comentario
-CRUD simple	✅	Clientes, con validación cliente + servidor
+CRUD simple	✅	Clientes y los 7 catálogos (áreas, categorías, distritos, materiales, personal, tratamientos, paquetes), con validación cliente + servidor
 CRUD complejo (m:n)	✅	Venta de paquete: descuenta stock + crea N citas, atómico
 Reporte ≥2 tablas	✅	7 reportes reales
 Salida PDF	✅	/api/reportes/<clave>/pdf
 Correo	🟡	Funciona; simula si no hay SMTP; falta adjuntar PDF
 Responsive	✅	Bootstrap + media queries
 Colores/tipografía homogéneos	✅	styles.css
-AJAX	✅	login, clientes, citas, ventas, reportes, usuarios
+AJAX	✅	login, clientes, catálogos, citas, ventas, reportes, usuarios
 Componentes ricos	🟡	<datalist>, date/time pickers, <textarea>; falta textarea resize:none y mejora del datalist
-i18n	🟡	Parcial; falta en páginas con mocks (áreas, categorías, etc.)
-Validación cliente+servidor	✅	Clientes, citas, ventas, usuarios
+i18n	🟡	Parcial; falta completar ES/EN en las páginas conectadas
+Validación cliente+servidor	✅	Clientes, citas, ventas, usuarios y catálogos
 404 / acceso denegado	✅	JSON en /api/*, HTML en páginas
 2 roles	✅	admin / dependiente
 Seguridad	✅	CSRF, cookies seguras, headers, hash, SQL parametrizado
@@ -112,22 +109,18 @@ Informe técnico	❌	Pendiente de redactar
 6. Pendiente — P1 (para la defensa)
 Ordenado por impacto en nota:
 
-6.1 Implementar Opción A (Citas sin "tipo=paquete")
-frontend/pages/citas.html: quitar <option value="paquete">.
+6.1 Opción A — Citas sin "tipo=paquete" (✅ hecho)
+`frontend/pages/citas.html`: se quitó la opción "Paquete" y el select de venta.
 
-frontend/js/citas.js: eliminar lógica de inputVenta, divVenta, ventaData. Solo individuales.
+`frontend/js/citas.js`: se eliminó la lógica de `inputVenta`, `divVenta` y `ventaData`; solo crea individuales.
 
-6.2 Conectar los 8 módulos que aún usan data.js
-Áreas, categorías, distritos, materiales, tratamientos, paquetes, personal, útiles.
+`backend/routes/citas.py`: `POST /api/citas` rechaza `idventa_paquete`; al editar una cita de paquete conserva su venta y tratamiento.
 
-Ruta rápida: routes/crud_generico.py con whitelist de tablas/columnas + frontend/js/crud.js genérico.
+6.2 Conectar los módulos que usaban data.js (✅ hecho)
+Áreas, categorías, distritos, materiales, tratamientos, paquetes y personal ya usan la API (`routes/catalogos_admin.py`). `js/data.js` se eliminó. No existe módulo "útiles" en el repositorio.
 
-Decisión pendiente: ¿CRUD genérico o específico por módulo? (recomendado: genérico, para cubrir todo el martes).
-
-Bloqueante para la defensa: si el profe abre Materiales o Tratamientos y ve datos falsos, contradice el requisito general.
-
-6.3 Unificar precio del tratamiento (126 vs 140)
-Añadir mano de obra al trigger o quitarla del mock. Afecta a Paquetes, Citas y Ventas.
+6.3 Precio del tratamiento (✅ resuelto)
+El precio es solo el costo de materiales, tal como lo calcula el trigger de SQLite. La UI ya no muestra mano de obra ni tarifa por hora.
 
 6.4 Pulir el datalist de cliente
 Mostrar solo nombre en la sugerencia; buscar por nombre o DNI por separado.
@@ -147,9 +140,9 @@ Estructura: portada, resumen ES/EN, introducción, desarrollo (descripción, req
 7. Problemas conocidos / notas para Anthony
 No borres SPA.db delante del profe. seed_datos.py no siembra si ya hay clientes (guarda idempotente).
 
-cookies.txt en backend/ es local; no está en .gitignore pero no debe commitearse. Añadirlo.
+cookies.txt y SPA.db ya están en `.gitignore`; no se versionan.
 
-pruebas_bloqueA.py es de pruebas; excluir del commit.
+pruebas_bloqueA.py y los artefactos de prueba se eliminaron del repo.
 
 Caducidad de token CSRF: si reinicias el servidor o cambias de terminal, $TOKEN y cookies.txt dejan de ser válidos. Refresca con:
 
@@ -163,22 +156,24 @@ Rama de trabajo: bloque-a-seguridad. PR a main pendiente de revisión.
 El catch-all /api/* acepta GET/POST/PUT/DELETE/PATCH → las rutas inexistentes devuelven JSON 404 correctamente.
 
 8. Git y flujo de trabajo
-Rama actual: bloque-a-seguridad (desde main).
+Rama actual: frontend-anthony (incluye main + bloques A y B).
 
-Commit del Bloque A ya subido. Bloque B pendiente de commit.
+Bloques A y B, conexión de catálogos y seed_demo: subidos a origin/frontend-anthony. PR a main pendiente de revisión.
 
-Anthony: probar en local con git fetch origin && git checkout bloque-a-seguridad && git pull, ejecutar los pasos de arranque y seguir el checklist de la sección 2.2 y 3.3.
+Anthony: probar en local con git fetch origin && git checkout frontend-anthony && git pull, ejecutar los pasos de arranque y seguir los checklists de las secciones 2.2, 3.3 y 9.
 
-No commitear: SPA.db, cookies.txt, pruebas_bloqueA.py, __pycache__/, .env.
+No commitear: SPA.db, cookies.txt, __pycache__/, .env (ya cubiertos por .gitignore).
 
 9. Qué probar antes de la defensa (checklist rápido)
 □ Login admin y dependiente.
 □ Clientes: crear, editar, borrar (admin), validación DNI inválido → 400.
 □ Ventas: crear venta, ver 2 citas generadas, ver stock descontado una vez.
+□ Catálogos: crear/editar/borrar en áreas, categorías, distritos, materiales, personal, tratamientos y paquetes.
+□ Citas: solo permite crear individuales; una cita de paquete conserva su venta y tratamiento al editar.
 □ Citas: marcar realizada → stock baja; revertir → stock sube; material_cita se vacía.
-□ Reportes: ejecutar los 7, descargar PDF de uno.
+□ Reportes: ejecutar los 7 con datos de `seed_demo.py`, descargar PDF de uno.
 □ Correo: enviar notificación (simula si no hay SMTP).
 □ Usuarios: admin crea/edita/borra; dependiente no ve la página.
 □ 404 en /api/no-existe → JSON; /pages/no-existe.html → HTML.
 □ Headers de seguridad con curl -I /.
-Última actualización: 2026-12-12. Documento mantenido por el equipo.
+Última actualización: 2026-12-13. Documento mantenido por el equipo.
