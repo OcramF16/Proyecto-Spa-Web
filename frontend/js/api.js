@@ -37,6 +37,15 @@ window.api = async function (url, opciones = {}) {
     return datos;
 };
 
+// Convierte un error de la API en un texto legible (incluye errores por campo).
+window.textoError = function (error) {
+    if (error && error.campos) {
+        const mensajes = Object.values(error.campos);
+        if (mensajes.length) return mensajes.join(' ');
+    }
+    return (error && error.message) || 'Ocurrió un error inesperado.';
+};
+
 // Escapa HTML para evitar inyección al pintar datos del servidor en la tabla.
 window.esc = function (texto) {
     return String(texto === null || texto === undefined ? '' : texto).replace(/[&<>"']/g, function (caracter) {

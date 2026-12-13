@@ -3,8 +3,8 @@ from flask import Flask, jsonify, request, send_from_directory
 
 from config import Config, FRONTEND_DIR
 from db import close_db
-from routes import (auth, catalogos, citas, clientes, notificaciones,
-                    reportes, usuarios, venta_paquete)
+from routes import (auth, catalogos, catalogos_admin, citas, clientes,
+                    notificaciones, reportes, usuarios, venta_paquete)
 
 
 def create_app():
@@ -15,6 +15,7 @@ def create_app():
     app.register_blueprint(auth.bp)
     app.register_blueprint(clientes.bp, url_prefix="/api/clientes")
     app.register_blueprint(catalogos.bp)
+    app.register_blueprint(catalogos_admin.bp)
     app.register_blueprint(citas.bp)
     app.register_blueprint(venta_paquete.bp)
     app.register_blueprint(reportes.bp)

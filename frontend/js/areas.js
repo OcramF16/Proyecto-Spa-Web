@@ -10,31 +10,32 @@ const btnGuardar  = document.getElementById('btn-guardar');
 const divMensaje  = document.getElementById('mensaje');
 const modal       = new bootstrap.Modal(modalEl);
 
-function cargar() {
+async function cargar() {
   tabla.innerHTML = '';
-  const items = window.datos.areas;
-
-  if (items.length === 0) {
-    tabla.innerHTML = `<tr><td colspan="3" class="text-center text-muted py-3">No hay áreas registradas.</td></tr>`;
-    return;
+  try {
+    const items = await window.api('/api/areas');
+    if (items.length === 0) {
+      tabla.innerHTML = `<tr><td colspan="3" class="text-center text-muted py-3">No hay áreas registradas.</td></tr>`;
+      return;
+    }
+    items.forEach(function (a) {
+      const fila = document.createElement('tr');
+      fila.innerHTML = `
+        <td>${window.esc(a.nombreArea)}</td>
+        <td>${a.cantPersonalFijo}</td>
+        <td class="text-end">
+          <button class="btn btn-sm btn-outline-primary btn-editar" data-id="${a.idarea}">Editar</button>
+          <button class="btn btn-sm btn-outline-danger btn-eliminar" data-id="${a.idarea}">Eliminar</button>
+        </td>`;
+      tabla.appendChild(fila);
+    });
+    document.querySelectorAll('.btn-editar').forEach(btn =>
+      btn.addEventListener('click', () => abrirEditar(Number(btn.dataset.id), items)));
+    document.querySelectorAll('.btn-eliminar').forEach(btn =>
+      btn.addEventListener('click', () => eliminar(Number(btn.dataset.id))));
+  } catch (error) {
+    mostrarMensaje(window.textoError(error), 'danger');
   }
-
-  items.forEach(function (a) {
-    const fila = document.createElement('tr');
-    fila.innerHTML = `
-      <td>${a.nombreArea}</td>
-      <td>${a.cantPersonalFijo}</td>
-      <td class="text-end">
-        <button class="btn btn-sm btn-outline-primary btn-editar" data-id="${a.idarea}">Editar</button>
-        <button class="btn btn-sm btn-outline-danger btn-eliminar" data-id="${a.idarea}">Eliminar</button>
-      </td>`;
-    tabla.appendChild(fila);
-  });
-
-  document.querySelectorAll('.btn-editar').forEach(btn =>
-    btn.addEventListener('click', () => abrirEditar(Number(btn.dataset.id))));
-  document.querySelectorAll('.btn-eliminar').forEach(btn =>
-    btn.addEventListener('click', () => eliminar(Number(btn.dataset.id))));
 }
 
 btnNuevo.addEventListener('click', function () {
@@ -46,8 +47,8 @@ btnNuevo.addEventListener('click', function () {
   modal.show();
 });
 
-function abrirEditar(id) {
-  const item = window.datos.areas.find(a => a.idarea === id);
+function abrirEditar(id, items) {
+  const item = items.find(a => a.idarea === id);
   if (!item) return;
   modalTitulo.textContent = 'Editar Área';
   inputId.value = item.idarea;
@@ -82,7 +83,7 @@ function limpiarValidaciones() {
   [inputNombre, inputCant].forEach(i => i.classList.remove('is-invalid'));
 }
 
-btnGuardar.addEventListener('click', function (e) {
+btnGuardar.addEventListener('click', async function (e) {
   e.preventDefault();
   if (!validar()) return;
 
@@ -92,37 +93,39 @@ btnGuardar.addEventListener('click', function (e) {
     cantPersonalFijo: Number(inputCant.value)
   };
 
-  if (id === '') {
-    datos.idarea = window.datos.siguienteIdArea++;
-    window.datos.areas.push(datos);
-    mostrarMensaje('Área creada correctamente.', 'success');
-  } else {
-    const i = window.datos.areas.findIndex(a => a.idarea === Number(id));
-    if (i !== -1) {
-      datos.idarea = Number(id);
-      window.datos.areas[i] = datos;
+  btnGuardar.disabled = true;
+  try {
+    if (id === '') {
+      await window.api('/api/areas', { method: 'POST', body: JSON.stringify(datos) });
+      mostrarMensaje('Área creada correctamente.', 'success');
+    } else {
+      await window.api('/api/areas/' + id, { method: 'PUT', body: JSON.stringify(datos) });
       mostrarMensaje('Área actualizada correctamente.', 'success');
     }
+    modal.hide();
+    cargar();
+  } catch (error) {
+    mostrarMensaje(window.textoError(error), 'danger');
+    btnGuardar.disabled = false;
   }
-
-  modal.hide();
-  cargar();
 });
 
-function eliminar(id) {
-  const item = window.datos.areas.find(a => a.idarea === id);
-  if (!item) return;
-  if (!confirm(`¿Eliminar el área ${item.nombreArea}?`)) return;
-  window.datos.areas = window.datos.areas.filter(a => a.idarea !== id);
-  mostrarMensaje('Área eliminada correctamente.', 'success');
-  cargar();
+async function eliminar(id) {
+  if (!confirm('¿Eliminar esta área?')) return;
+  try {
+    await window.api('/api/areas/' + id, { method: 'DELETE' });
+    mostrarMensaje('Área eliminada correctamente.', 'success');
+    cargar();
+  } catch (error) {
+    mostrarMensaje(window.textoError(error), 'danger');
+  }
 }
 
 function mostrarMensaje(texto, tipo) {
   divMensaje.textContent = texto;
   divMensaje.className = 'alert alert-' + tipo;
   divMensaje.classList.remove('d-none');
-  setTimeout(() => divMensaje.classList.add('d-none'), 3000);
+  setTimeout(() => divMensaje.classList.add('d-none'), 4000);
 }
 
 cargar();
