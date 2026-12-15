@@ -99,7 +99,8 @@ inputEmail.addEventListener('input', validarFormulario);
 function validarFormulario() {
     let valido = true;
     const nombre = inputNombre.value.trim();
-    const nombreOk = nombre.length >= 2 && /^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/.test(nombre);
+    const nombreOk = nombre.length >= 2 && nombre.length <= 80
+        && /^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/.test(nombre);
     inputNombre.classList.toggle('is-invalid', !nombreOk && nombre.length > 0);
     if (!nombreOk) valido = false;
 
@@ -109,7 +110,7 @@ function validarFormulario() {
     if (!dniOk) valido = false;
 
     const tel = inputTelefono.value.trim();
-    const telOk = tel === '' || (/^\d{7,}$/.test(tel) && tel[0] !== '0');
+    const telOk = tel === '' || (/^\d{7,15}$/.test(tel) && tel[0] !== '0');
     inputTelefono.classList.toggle('is-invalid', !telOk && tel.length > 0);
     if (!telOk) valido = false;
 

@@ -11,6 +11,9 @@ from flask import Blueprint, jsonify, request
 from db import commit, execute, query_all, query_one, rollback
 from routes.auth import requiere_csrf, requiere_rol
 
+UNIDADES_VALIDAS = {"ml", "l", "gota", "g", "kg", "unidad", "par", "caja", "frasco", "sobre"}
+MAX_NUM = 1_000_000
+
 bp = Blueprint("catalogos_admin", __name__)
 
 
@@ -75,8 +78,8 @@ def _validar_area(datos):
     else:
         valores["nombreArea"] = nombre
     cantidad = _entero(datos, "cantPersonalFijo", 1)
-    if cantidad is None:
-        errores["cantPersonalFijo"] = "Debe ser un entero mayor o igual a 1."
+    if cantidad is None or cantidad > 500:
+        errores["cantPersonalFijo"] = "Debe ser un entero entre 1 y 500."
     else:
         valores["cantPersonalFijo"] = cantidad
     return errores, valores
@@ -298,19 +301,19 @@ def _validar_material(datos):
         errores["nombreMaterial"] = "Use un nombre de 2 a 120 caracteres."
     else:
         valores["nombreMaterial"] = nombre
-    unidad = _texto(datos, "unidad", minimo=1, maximo=30)
-    if unidad is None:
-        errores["unidad"] = "Indique la unidad (ml, unidad, gramo...)."
+    unidad = str(datos.get("unidad", "")).strip()
+    if unidad not in UNIDADES_VALIDAS:
+        errores["unidad"] = "Unidad inválida. Use: " + ", ".join(sorted(UNIDADES_VALIDAS)) + "."
     else:
         valores["unidad"] = unidad
     stock = _decimal(datos, "stock", 0)
-    if stock is None:
-        errores["stock"] = "Debe ser un número mayor o igual a 0."
+    if stock is None or stock > MAX_NUM:
+        errores["stock"] = f"Debe ser un número entre 0 y {MAX_NUM}."
     else:
         valores["stock"] = stock
     precio = _decimal(datos, "precioUnidad", 0)
-    if precio is None:
-        errores["precioUnidad"] = "Debe ser un número mayor o igual a 0."
+    if precio is None or precio > MAX_NUM:
+        errores["precioUnidad"] = f"Debe ser un número entre 0 y {MAX_NUM}."
     else:
         valores["precioUnidad"] = precio
     return errores, valores
@@ -403,8 +406,8 @@ def _validar_personal(datos):
         valores["especialidad"] = especialidad
 
     horas = _entero(datos, "horasSemanales", 1)
-    if horas is None:
-        errores["horasSemanales"] = "Debe ser un entero mayor o igual a 1."
+    if horas is None or horas > 60:
+        errores["horasSemanales"] = "Debe ser un entero entre 1 y 60 (máximo semanal)."
     else:
         valores["horasSemanales"] = horas
 
@@ -595,14 +598,14 @@ def _validar_tratamiento(datos):
     valores["descripcion"] = str(datos.get("descripcion", "") or "").strip() or None
 
     duracion = _entero(datos, "duracionMinutos", 1)
-    if duracion is None:
-        errores["duracionMinutos"] = "Debe ser un entero mayor o igual a 1."
+    if duracion is None or duracion > 1440:
+        errores["duracionMinutos"] = "Debe ser un entero entre 1 y 1440 (24h)."
     else:
         valores["duracionMinutos"] = duracion
 
     frecuencia = _entero(datos, "frecuenciaMensual", 0)
-    if frecuencia is None:
-        errores["frecuenciaMensual"] = "Debe ser un entero mayor o igual a 0."
+    if frecuencia is None or frecuencia > 31:
+        errores["frecuenciaMensual"] = "Debe ser un entero entre 0 y 31."
     else:
         valores["frecuenciaMensual"] = frecuencia
 

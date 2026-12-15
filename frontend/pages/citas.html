@@ -42,15 +42,25 @@
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
+          <div id="c-error" class="alert alert-danger d-none"></div>
           <form id="form">
             <input type="hidden" id="item-id">
             <div class="row">
-              <div class="col-md-12 mb-3">
+              <div class="col-md-6 mb-3">
                 <label class="form-label">Cliente</label>
                 <input type="text" class="form-control" id="c-cliente-busqueda"
                        list="dl-clientes" placeholder="Escriba nombre o DNI..." autocomplete="off">
                 <datalist id="dl-clientes"></datalist>
                 <input type="hidden" id="c-cliente">
+              </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Estado</label>
+                <select class="form-select" id="c-estado">
+                  <option value="planificada">Planificada</option>
+                  <option value="realizada">Realizada</option>
+                  <option value="cancelada">Cancelada</option>
+                  <option value="no_asistio">No asistió</option>
+                </select>
               </div>
               <div class="col-md-6 mb-3">
                 <label class="form-label">Fecha</label>
@@ -66,21 +76,9 @@
                        list="dl-tratamientos" placeholder="Escriba el tratamiento..." autocomplete="off">
                 <datalist id="dl-tratamientos"></datalist>
                 <input type="hidden" id="c-tratamiento">
-              </div>
-              <div class="col-md-12 mb-3 d-none" id="nota-paquete">
-                <div class="alert alert-info mb-0 py-2 small">
-                  Esta cita pertenece a un paquete vendido. El tratamiento no se cambia desde aquí;
-                  solo puede actualizar fecha, hora, estado y observaciones.
+                <div id="nota-paquete" class="alert alert-info mt-2 mb-0 py-2 small d-none">
+                  Cita generada por una venta de paquete. El tratamiento no se puede cambiar.
                 </div>
-              </div>
-              <div class="col-md-6 mb-3">
-                <label class="form-label">Estado</label>
-                <select class="form-select" id="c-estado">
-                  <option value="planificada">Planificada</option>
-                  <option value="realizada">Realizada</option>
-                  <option value="cancelada">Cancelada</option>
-                  <option value="no_asistio">No asistió</option>
-                </select>
               </div>
               <div class="col-md-6 mb-3">
                 <label class="form-label">Precio (informativo)</label>
@@ -105,6 +103,7 @@
   <script src="../js/bootstrap.bundle.min.js"></script>
   <script src="../js/api.js"></script>
   <script src="../js/i18n.js"></script>
+  <script src="../js/confirm.js"></script>
   <script src="../js/layout.js"></script>
   <script src="../js/citas.js"></script>
 </body>

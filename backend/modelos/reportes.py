@@ -113,8 +113,8 @@ class Reportes:
         }
 
     def localizacion_personal(self) -> List[Dict]:
-        distritos = self.db.fetch_all("SELECT * FROM distrito ORDER BY nombreDistrito")
         resultado = []
+        distritos = self.db.fetch_all("SELECT * FROM distrito ORDER BY nombreDistrito")
         for d in distritos:
             empleados = self.db.fetch_all("""
                 SELECT nombreEmpleado, dni, direccion, telefono, tipoEmpleado
@@ -122,13 +122,25 @@ class Reportes:
                 WHERE distrito_codDistrito = ?
                 ORDER BY nombreEmpleado
             """, (d['codDistrito'],))
+            if not empleados:
+                resultado.append({
+                    'distrito': d['nombreDistrito'],
+                    'empleado': '(sin empleados)',
+                    'dni': '-',
+                    'telefono': '-',
+                    'direccion': '-',
+                    'tipoEmpleado': '-',
+                })
+                continue
             for emp in empleados:
-                emp['direccion'] = emp['direccion'] or "No especificada"
-                emp['telefono'] = emp['telefono'] or "No especificado"
-            resultado.append({
-                'distrito': d['nombreDistrito'],
-                'empleados': empleados
-            })
+                resultado.append({
+                    'distrito': d['nombreDistrito'],
+                    'empleado': emp['nombreEmpleado'],
+                    'dni': emp['dni'],
+                    'telefono': emp['telefono'] or "No especificado",
+                    'direccion': emp['direccion'] or "No especificada",
+                    'tipoEmpleado': emp['tipoEmpleado'],
+                })
         return resultado
 
     def top_3_tratamientos(self) -> List[Dict]:

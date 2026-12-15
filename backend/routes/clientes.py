@@ -1,18 +1,13 @@
-"""CRUD de clientes con autenticación y CSRF."""
-import re
+"""CRUD de clientes con autenticación, CSRF y validación centralizada."""
 import sqlite3
 
 from flask import Blueprint, jsonify, request
 
 from db import execute, query_all, query_one
 from routes.auth import requiere_csrf, requiere_rol
+from utils import validadores as v
 
 bp = Blueprint("clientes", __name__)
-
-NOMBRE_RE = re.compile(r"^[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+$")
-DNI_RE = re.compile(r"^\d{11}$")
-TELEFONO_RE = re.compile(r"^\d{7,}$")
-EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 
 
 def validar(datos, crear=True):
@@ -27,22 +22,22 @@ def validar(datos, crear=True):
 
     nombre = texto("nombreCliente")
     if nombre or crear:
-        if len(nombre) < 2 or not NOMBRE_RE.fullmatch(nombre):
-            errores["nombreCliente"] = "Use letras y espacios (mínimo 2 caracteres)."
+        if not v.es_nombre_valido(nombre):
+            errores["nombreCliente"] = "Use letras y espacios (2-80 caracteres)."
         else:
-            valores["nombreCliente"] = nombre.title()
+            valores["nombreCliente"] = v.normalizar_nombre(nombre)
 
     dni = texto("dni")
     if dni or crear:
-        if not DNI_RE.fullmatch(dni):
+        if not v.es_dni_valido(dni):
             errores["dni"] = "El DNI debe tener 11 dígitos."
         else:
             valores["dni"] = dni
 
     telefono = texto("telefono")
     if telefono:
-        if not TELEFONO_RE.fullmatch(telefono) or telefono.startswith("0"):
-            errores["telefono"] = "Debe tener 7 o más dígitos y no empezar por 0."
+        if not v.es_telefono_valido(telefono):
+            errores["telefono"] = "Teléfono inválido: 7-15 dígitos, sin empezar por 0."
         else:
             valores["telefono"] = telefono
     elif "telefono" in datos:
@@ -50,8 +45,8 @@ def validar(datos, crear=True):
 
     email = texto("email")
     if email or crear:
-        if not EMAIL_RE.fullmatch(email):
-            errores["email"] = "Escriba un correo válido."
+        if not v.es_email_valido(email):
+            errores["email"] = "Correo inválido. Ejemplo: nombre@example.com"
         else:
             valores["email"] = email.lower()
 

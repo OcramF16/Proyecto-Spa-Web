@@ -1,6 +1,4 @@
-// Citas: aquí solo se crean individuales. Las de paquete nacen desde Ventas
-// (una venta descuenta stock y genera N citas planificadas). Desde esta página
-// se gestionan los estados de todas las citas, incluidas las de paquete.
+// Citas: aquí solo se crean individuales. Las de paquete nacen desde Ventas.
 const tabla = document.getElementById('tabla');
 const btnNuevo = document.getElementById('btn-nuevo');
 const modalEl = document.getElementById('modal');
@@ -21,11 +19,16 @@ const inputObs = document.getElementById('c-obs');
 const notaPaquete = document.getElementById('nota-paquete');
 const btnGuardar = document.getElementById('btn-guardar');
 const divMensaje = document.getElementById('mensaje');
+const cError = document.getElementById('c-error');
 const modal = new bootstrap.Modal(modalEl);
 
-let clientesMap = {};   // "María López (44444444444)" -> id
-let tratMap = {};       // "Masaje Relajante" -> {id, precio}
-let tratPrecios = {};   // id -> precio
+let clientesMap = {};
+let tratMap = {};
+let tratPrecios = {};
+
+function hoyISO() {
+    return new Date().toISOString().split('T')[0];
+}
 
 async function cargarTodo() {
     const [clientes, tratamientos] = await Promise.all([
@@ -84,7 +87,7 @@ async function cargar() {
         document.querySelectorAll('[data-eliminar]').forEach(b =>
             b.addEventListener('click', () => eliminar(Number(b.dataset.eliminar))));
     } catch (error) {
-        aviso(window.textoError(error), 'danger');
+        aviso(window.textoError ? window.textoError(error) : error.message, 'danger');
     }
 }
 
@@ -98,8 +101,8 @@ inputCliBusq.addEventListener('input', () => {
 });
 
 inputTratBusq.addEventListener('input', () => {
-    const t = tratMap[inputTratBusq.value];
-    inputTrat.value = t ? t.id : '';
+    const tt = tratMap[inputTratBusq.value];
+    inputTrat.value = tt ? tt.id : '';
     actualizarPrecio();
 });
 
@@ -113,15 +116,18 @@ function limpiarFormulario() {
     inputTratBusq.disabled = false;
     inputPrecio.value = '0.00';
     notaPaquete.classList.add('d-none');
+    inputFecha.removeAttribute('min');
+    inputFecha.removeAttribute('max');
+    cError.classList.add('d-none');
 }
 
 btnNuevo.addEventListener('click', async () => {
     modalTitulo.textContent = 'Nueva Cita';
     limpiarFormulario();
-    const hoy = new Date().toISOString().split('T')[0];
-    inputFecha.value = hoy;
+    inputFecha.min = hoyISO();
+    inputFecha.value = hoyISO();
     inputHora.value = '10:00';
-    try { await cargarTodo(); } catch (e) { aviso(window.textoError(e), 'danger'); }
+    try { await cargarTodo(); } catch (e) { aviso(window.textoError ? window.textoError(e) : e.message, 'danger'); }
     modal.show();
 });
 
@@ -135,28 +141,36 @@ async function abrirEditar(id) {
         const clienteKey = Object.keys(clientesMap).find(k => clientesMap[k] === c.cliente_idcliente);
         if (clienteKey) { inputCliBusq.value = clienteKey; inputCli.value = c.cliente_idcliente; }
         inputFecha.value = c.fecha;
+        inputFecha.min = c.fecha;
         inputHora.value = (c.horaCita || '').length >= 16 ? c.horaCita.substring(11, 16) : (c.horaCita || '');
         inputEstado.value = c.estado;
         inputObs.value = c.observaciones || '';
         const tratKey = Object.keys(tratMap).find(k => tratMap[k].id === c.tratamiento_idtratamiento);
         if (tratKey) { inputTratBusq.value = tratKey; inputTrat.value = tratMap[tratKey].id; }
         if (c.idventa_paquete) {
-            // Cita generada por una venta: el tratamiento se mantiene fijo.
             notaPaquete.classList.remove('d-none');
             inputTratBusq.disabled = true;
         }
         actualizarPrecio();
         modal.show();
     } catch (error) {
-        aviso(window.textoError(error), 'danger');
+        aviso(window.textoError ? window.textoError(error) : error.message, 'danger');
     }
 }
 
 btnGuardar.addEventListener('click', async (e) => {
     e.preventDefault();
-    if (!inputFecha.value || !inputHora.value) { aviso('Fecha y hora son obligatorias.', 'danger'); return; }
-    if (!inputCli.value) { aviso('Seleccione un cliente válido de la lista.', 'danger'); return; }
-    if (!inputTrat.value) { aviso('Seleccione un tratamiento válido.', 'danger'); return; }
+    if (!inputFecha.value || !inputHora.value) { avisoModal('Fecha y hora son obligatorias.'); return; }
+    if (!inputCli.value) { avisoModal('Seleccione un cliente válido de la lista.'); return; }
+    if (!inputTrat.value) { avisoModal('Seleccione un tratamiento válido.'); return; }
+
+    if (inputEstado.value === 'realizada') {
+        const ok = await window.confirmar(
+            '¿Marcar esta cita como realizada? Una vez realizada NO se puede revertir y se descontará stock del material.',
+            { titulo: 'Marcar como realizada', claseSi: 'btn-success', botonSi: 'Sí, realizada' }
+        );
+        if (!ok) return;
+    }
 
     const datos = {
         cliente_idcliente: Number(inputCli.value),
@@ -180,18 +194,18 @@ btnGuardar.addEventListener('click', async (e) => {
         modal.hide();
         await cargar();
     } catch (error) {
-        aviso(window.textoError(error), 'danger');
+        avisoModal(window.textoError ? window.textoError(error) : error.message);
     }
 });
 
 async function eliminar(id) {
-    if (!confirm('¿Eliminar esta cita?')) return;
+    if (!(await window.confirmar('¿Eliminar esta cita?', { claseSi: 'btn-danger', botonSi: 'Sí, eliminar' }))) return;
     try {
         await window.api(`/api/citas/${id}`, { method: 'DELETE' });
         aviso('Cita eliminada.', 'success');
         await cargar();
     } catch (error) {
-        aviso(window.textoError(error), 'danger');
+        aviso(window.textoError ? window.textoError(error) : error.message, 'danger');
     }
 }
 
@@ -200,6 +214,13 @@ function aviso(texto, tipo) {
     divMensaje.className = 'alert alert-' + tipo;
     divMensaje.classList.remove('d-none');
     setTimeout(() => divMensaje.classList.add('d-none'), 4000);
+}
+
+function avisoModal(texto, tipo) {
+    cError.textContent = texto;
+    cError.className = 'alert alert-' + (tipo || 'danger');
+    cError.classList.remove('d-none');
+    setTimeout(() => cError.classList.add('d-none'), 5000);
 }
 
 cargar();

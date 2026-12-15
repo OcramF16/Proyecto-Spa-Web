@@ -1,6 +1,5 @@
 // Reportes desde la BD (≥2 tablas) con exportación PDF y notificación por correo.
 const selectReporte = document.getElementById('reporte');
-const zonaFiltros = document.getElementById('filtros');
 const resultado = document.getElementById('resultado');
 const btnEjecutar = document.getElementById('btn-ejecutar');
 const btnPdf = document.getElementById('btn-pdf');
@@ -9,6 +8,59 @@ const inputCorreo = document.getElementById('correo-destino');
 const mensajeReporte = document.getElementById('mensaje-reporte');
 
 let definiciones = {};
+
+const NOMBRES_COLUMNAS = {
+    idtratamiento: 'Código',
+    nombreTratamiento: 'Tratamiento',
+    total_citas: 'Citas realizadas',
+    codTratamiento: 'Código',
+    material: 'Material',
+    planificados: 'Planificados',
+    utilizados: 'Utilizados',
+    diferencia: 'Diferencia',
+    distrito: 'Distrito',
+    empleado: 'Empleado',
+    dni: 'DNI',
+    telefono: 'Teléfono',
+    direccion: 'Dirección',
+    tipoEmpleado: 'Tipo',
+    idSolicitud: 'Cita #',
+    fecha: 'Fecha',
+    horaCita: 'Hora',
+    precioRegistrado: 'Precio',
+    idventa_paquete: 'Venta #',
+    fechaCompra: 'Compra',
+    fechaInicio: 'Inicio',
+    fechaFin: 'Fin',
+    nombrePaquete: 'Paquete',
+    precioVenta: 'Precio venta',
+    idEmpleado: 'Empleado #',
+    nombreEmpleado: 'Nombre',
+    especialidad: 'Especialidad',
+};
+
+function nombreColumna(col) {
+    if (NOMBRES_COLUMNAS[col]) return NOMBRES_COLUMNAS[col];
+    if (col.indexOf('_') !== -1) {
+        const s = col.replace(/_/g, ' ');
+        return s.charAt(0).toUpperCase() + s.slice(1);
+    }
+    return col;
+}
+
+function esColumnaMoneda(col) {
+    return /precio|ingreso/i.test(col);
+}
+
+function formatearValor(col, valor) {
+    if (valor === null || valor === undefined || valor === '') return '-';
+    if (esColumnaMoneda(col) && !isNaN(Number(valor))) {
+        return '$' + Number(valor).toLocaleString('es-ES', {
+            minimumFractionDigits: 2, maximumFractionDigits: 2
+        });
+    }
+    return valor;
+}
 
 function claveActual() {
     return selectReporte.value;
@@ -51,11 +103,17 @@ async function ejecutar() {
 
 function tabla(columnas, filas) {
     let html = '<div class="table-responsive"><table class="table table-sm table-striped table-bordered mb-0"><thead class="table-dark"><tr>';
-    columnas.forEach(function (columna) { html += `<th>${window.esc(columna)}</th>`; });
+    columnas.forEach(function (columna) {
+        html += `<th>${window.esc(nombreColumna(columna))}</th>`;
+    });
     html += '</tr></thead><tbody>';
-    filas.forEach(function (fila) {
+    filas.forEach(function (fila, idxFila) {
         html += '<tr>';
-        fila.forEach(function (valor) { html += `<td>${window.esc(valor)}</td>`; });
+        fila.forEach(function (valor, idxCol) {
+            const col = columnas[idxCol];
+            const mostrado = formatearValor(col, valor);
+            html += `<td>${window.esc(mostrado)}</td>`;
+        });
         html += '</tr>';
     });
     return html + '</tbody></table></div>';
@@ -72,7 +130,7 @@ function pintar(datos) {
         });
         const filas = datos.map(function (fila) {
             return columnas.map(function (columna) {
-                return fila[columna] === null || fila[columna] === undefined ? '-' : fila[columna];
+                return fila[columna];
             });
         });
         resultado.innerHTML = tabla(columnas, filas);
@@ -84,12 +142,16 @@ function pintar(datos) {
         resultado.innerHTML = `<p class="text-muted">${t('sinDatos')}</p>`;
         return;
     }
-    resultado.innerHTML = tabla(['Indicador', 'Valor'], entradas.map(function (entrada) {
-        const valor = Array.isArray(entrada[1])
-            ? `${entrada[1].length} registros`
-            : (entrada[1] && typeof entrada[1] === 'object' ? JSON.stringify(entrada[1]) : entrada[1]);
-        return [entrada[0], valor];
-    }));
+    resultado.innerHTML = tabla(
+        ['Indicador', 'Valor'],
+        entradas.map(function (entrada) {
+            const clave = entrada[0];
+            const valor = Array.isArray(entrada[1])
+                ? `${entrada[1].length} registros`
+                : (entrada[1] && typeof entrada[1] === 'object' ? JSON.stringify(entrada[1]) : entrada[1]);
+            return [nombreColumna(clave), formatearValor(clave, valor)];
+        })
+    );
 }
 
 function aviso(texto, tipo) {
@@ -127,7 +189,7 @@ btnCorreo.addEventListener('click', async function () {
             ? 'Correo simulado con PDF adjunto (sin SMTP configurado).'
             : 'Correo enviado con el PDF adjunto.', 'success');
     } catch (error) {
-        aviso(window.textoError(error), 'danger');
+        aviso(window.textoError ? window.textoError(error) : error.message, 'danger');
     }
 });
 

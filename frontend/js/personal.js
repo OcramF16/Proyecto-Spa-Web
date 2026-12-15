@@ -115,7 +115,7 @@ function validar() {
 
   const nombreOk = inputNombre.value.trim().length >= 2;
   const espOk = inputEsp.value.trim().length >= 2;
-  const horasOk = /^\d+$/.test(inputHoras.value.trim()) && Number(inputHoras.value) >= 1;
+  const horasOk = /^\d+$/.test(inputHoras.value.trim()) && Number(inputHoras.value) >= 1 && Number(inputHoras.value) <= 60;
   const dniOk = /^\d{11}$/.test(inputDni.value.trim());
 
   marcar(inputNombre, nombreOk);
@@ -168,7 +168,11 @@ btnGuardar.addEventListener('click', async function (e) {
 });
 
 async function eliminar(id) {
-  if (!confirm('¿Eliminar este empleado?')) return;
+  const ok = await window.confirmar(
+    '¿Eliminar este empleado?',
+    { claseSi: 'btn-danger', botonSi: 'Sí, eliminar' }
+  );
+  if (!ok) return;
   try {
     await window.api('/api/personal/' + id, { method: 'DELETE' });
     mostrarMensaje('Empleado eliminado correctamente.', 'success');

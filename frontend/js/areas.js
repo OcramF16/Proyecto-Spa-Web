@@ -71,7 +71,7 @@ function validar() {
   if (!nombreOk) valido = false;
 
   const cant = inputCant.value.trim();
-  const cantOk = /^\d+$/.test(cant) && Number(cant) >= 1;
+  const cantOk = /^\d+$/.test(cant) && Number(cant) >= 1 && Number(cant) <= 500;
   inputCant.classList.toggle('is-invalid', !cantOk && cant.length > 0);
   if (!cantOk) valido = false;
 
@@ -111,7 +111,11 @@ btnGuardar.addEventListener('click', async function (e) {
 });
 
 async function eliminar(id) {
-  if (!confirm('¿Eliminar esta área?')) return;
+  const ok = await window.confirmar(
+    '¿Eliminar esta área?',
+    { claseSi: 'btn-danger', botonSi: 'Sí, eliminar' }
+  );
+  if (!ok) return;
   try {
     await window.api('/api/areas/' + id, { method: 'DELETE' });
     mostrarMensaje('Área eliminada correctamente.', 'success');
