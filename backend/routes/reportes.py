@@ -14,11 +14,49 @@ REPORTES = {
     "discrepancias": {"nombre": "Discrepancias de materiales", "params": ["anio", "mes"]},
     "paquetes": {"nombre": "Paquetes vendidos", "params": []},
     "ingresos": {"nombre": "Ingresos por mes", "params": ["anio", "mes"]},
-    "personal": {"nombre": "Personal por área/distrito", "params": []},
-    "top": {"nombre": "Top 3 tratamientos", "params": []},
+    "personal": {"nombre": "Personal por distrito", "params": []},
+    "top": {"nombre": "Tratamientos más realizados (Top 3)", "params": []},
     "historial": {"nombre": "Historial de cliente", "params": ["idcliente", "fecha_inicio", "fecha_fin"]},
     "empleados": {"nombre": "Empleados que atendieron a un cliente", "params": ["idcliente"]},
 }
+
+NOMBRES_COLUMNAS = {
+    "idtratamiento": "Código",
+    "nombreTratamiento": "Tratamiento",
+    "total_citas": "Citas realizadas",
+    "codTratamiento": "Código",
+    "material": "Material",
+    "planificados": "Planificados",
+    "utilizados": "Utilizados",
+    "diferencia": "Diferencia",
+    "distrito": "Distrito",
+    "empleado": "Empleado",
+    "dni": "DNI",
+    "telefono": "Teléfono",
+    "direccion": "Dirección",
+    "tipoEmpleado": "Tipo",
+    "idSolicitud": "Cita #",
+    "fecha": "Fecha",
+    "horaCita": "Hora",
+    "precioRegistrado": "Precio",
+    "idventa_paquete": "Venta #",
+    "fechaCompra": "Compra",
+    "fechaInicio": "Inicio",
+    "fechaFin": "Fin",
+    "nombrePaquete": "Paquete",
+    "precioVenta": "Precio venta",
+    "idEmpleado": "Empleado #",
+    "nombreEmpleado": "Nombre",
+    "especialidad": "Especialidad",
+}
+
+
+def _nombre_columna(col):
+    if col in NOMBRES_COLUMNAS:
+        return NOMBRES_COLUMNAS[col]
+    if "_" in col:
+        return col.replace("_", " ").capitalize()
+    return col
 
 
 class _AdaptadorDB:
@@ -98,22 +136,10 @@ def _tabular(datos):
     if not datos:
         return ["Resultado"], [["Sin datos para los filtros elegidos"]]
 
-    columnas = [c for c in datos[0] if not isinstance(datos[0][c], (list, dict))]
-    filas = [[registro.get(c, "") for c in columnas] for registro in datos]
+    columnas_crudas = [c for c in datos[0] if not isinstance(datos[0][c], (list, dict))]
+    columnas = [_nombre_columna(c) for c in columnas_crudas]
+    filas = [[registro.get(c, "") for c in columnas_crudas] for registro in datos]
     return columnas, filas
-
-
-def generar_pdf_reporte(clave, parametros=None):
-    """Genera el PDF de un reporte sin depender de `request.args`.
-
-    Devuelve (bytes_pdf, None) o (None, respuesta_de_error).
-    """
-    datos, error = _ejecutar(clave, parametros)
-    if error:
-        return None, error
-    columnas, filas = _tabular(datos)
-    titulo = f"Clínica SPA - {REPORTES[clave]['nombre']}"
-    return generar_pdf(titulo, columnas, filas), None
 
 
 @bp.get("")
@@ -132,10 +158,13 @@ def obtener(clave):
 @bp.get("/<clave>/pdf")
 @requiere_rol()
 def descargar_pdf(clave):
-    archivo, error = generar_pdf_reporte(clave)
+    datos, error = _ejecutar(clave)
     if error:
         return error
 
+    columnas, filas = _tabular(datos)
+    titulo = f"Clínica SPA - {REPORTES[clave]['nombre']}"
+    archivo = generar_pdf(titulo, columnas, filas)
     return Response(
         archivo,
         mimetype="application/pdf",

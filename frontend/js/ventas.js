@@ -15,6 +15,7 @@ const inputFin = document.getElementById('v-fin');
 const inputPrecio = document.getElementById('v-precio');
 const btnGuardar = document.getElementById('btn-guardar');
 const divMensaje = document.getElementById('mensaje');
+const vError = document.getElementById('v-error');
 const modal = new bootstrap.Modal(modalEl);
 
 let clientesMap = {};
@@ -93,6 +94,7 @@ btnNuevo.addEventListener('click', async () => {
     inputCliBusq.value = '';
     inputPaq.value = '';
     inputPrecio.value = '0.00';
+    vError.classList.add('d-none');
     const hoy = new Date().toISOString().split('T')[0];
     inputCompra.value = hoy;
     inputInicio.value = hoy;
@@ -115,6 +117,7 @@ async function abrirEditar(id) {
         inputInicio.value = v.fechaInicio;
         inputFin.value = v.fechaFin;
         inputPrecio.value = Number(v.precioVenta).toFixed(2);
+        vError.classList.add('d-none');
         modal.show();
     } catch (error) {
         aviso(error.message, 'danger');
@@ -124,10 +127,10 @@ async function abrirEditar(id) {
 btnGuardar.addEventListener('click', async (e) => {
     e.preventDefault();
     if (!inputCompra.value || !inputInicio.value || !inputFin.value) {
-        aviso('Todas las fechas son obligatorias.', 'danger'); return;
+        avisoModal('Todas las fechas son obligatorias.'); return;
     }
-    if (!inputCli.value) { aviso('Seleccione un cliente de la lista.', 'danger'); return; }
-    if (!inputPaq.value) { aviso('Seleccione un paquete.', 'danger'); return; }
+    if (!inputCli.value) { avisoModal('Seleccione un cliente de la lista.'); return; }
+    if (!inputPaq.value) { avisoModal('Seleccione un paquete.'); return; }
 
     const datos = {
         cliente_idcliente: Number(inputCli.value),
@@ -150,12 +153,16 @@ btnGuardar.addEventListener('click', async (e) => {
         await cargar();
     } catch (error) {
         const extra = error.campos ? ' ' + Object.values(error.campos)[0] : '';
-        aviso(error.message + extra, 'danger');
+        avisoModal(error.message + extra);
     }
 });
 
 async function eliminar(id) {
-    if (!confirm('¿Eliminar esta venta? Se eliminarán también las citas asociadas.')) return;
+    const ok = await window.confirmar(
+        '¿Eliminar esta venta? Se eliminarán también las citas asociadas.',
+        { titulo: 'Eliminar venta', claseSi: 'btn-danger', botonSi: 'Sí, eliminar' }
+    );
+    if (!ok) return;
     try {
         await window.api(`/api/venta_paquete/${id}`, { method: 'DELETE' });
         aviso('Venta eliminada.', 'success');
@@ -170,6 +177,13 @@ function aviso(texto, tipo) {
     divMensaje.className = 'alert alert-' + tipo;
     divMensaje.classList.remove('d-none');
     setTimeout(() => divMensaje.classList.add('d-none'), 4000);
+}
+
+function avisoModal(texto) {
+    vError.textContent = texto;
+    vError.className = 'alert alert-danger';
+    vError.classList.remove('d-none');
+    setTimeout(() => vError.classList.add('d-none'), 5000);
 }
 
 cargar();

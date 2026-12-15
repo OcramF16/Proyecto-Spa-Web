@@ -149,8 +149,8 @@ function abrirEditar(id) {
 function validar() {
   let valido = true;
   const nombreOk = inputNombre.value.trim().length >= 2;
-  const durOk = inputDur.value.trim() !== '' && Number(inputDur.value) >= 1;
-  const frecOk = inputFrec.value.trim() !== '' && Number(inputFrec.value) >= 0;
+  const durOk = inputDur.value.trim() !== '' && Number(inputDur.value) >= 1 && Number(inputDur.value) <= 1440;
+  const frecOk = inputFrec.value.trim() !== '' && Number(inputFrec.value) >= 0 && Number(inputFrec.value) <= 31;
   const catOk = inputCat.value !== '';
 
   inputNombre.classList.toggle('is-invalid', !nombreOk && inputNombre.value.trim().length > 0);
@@ -211,7 +211,11 @@ btnGuardar.addEventListener('click', async function (e) {
 });
 
 async function eliminar(id) {
-  if (!confirm('¿Eliminar este tratamiento?')) return;
+  const ok = await window.confirmar(
+    '¿Eliminar este tratamiento?',
+    { claseSi: 'btn-danger', botonSi: 'Sí, eliminar' }
+  );
+  if (!ok) return;
   try {
     await window.api('/api/tratamientos/' + id, { method: 'DELETE' });
     mostrarMensaje('Tratamiento eliminado correctamente.', 'success');

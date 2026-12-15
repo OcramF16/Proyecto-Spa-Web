@@ -26,18 +26,20 @@
 
       <div class="card shadow-sm">
         <div class="card-body p-0">
-          <table class="table table-hover mb-0">
-            <thead class="table-light">
-              <tr>
-                <th>Nombre</th>
-                <th>Unidad</th>
-                <th>Stock</th>
-                <th>Precio Unitario</th>
-                <th class="text-end">Acciones</th>
-              </tr>
-            </thead>
-            <tbody id="tabla"></tbody>
-          </table>
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Nombre</th>
+                  <th>Unidad</th>
+                  <th>Stock</th>
+                  <th>Precio Unitario</th>
+                  <th class="text-end">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tabla"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </main>
@@ -55,23 +57,39 @@
             <input type="hidden" id="item-id">
             <div class="mb-3">
               <label class="form-label">Nombre del Material</label>
-              <input type="text" class="form-control" id="item-nombre" required>
-              <div class="invalid-feedback">Ingrese un nombre válido.</div>
+              <input type="text" class="form-control" id="item-nombre" required maxlength="120">
+              <div class="invalid-feedback">Ingrese un nombre de 2 a 120 caracteres.</div>
             </div>
             <div class="mb-3">
-              <label class="form-label">Unidad</label>
-              <input type="text" class="form-control" id="item-unidad" placeholder="ml, unidad, gramo..." required>
-              <div class="invalid-feedback">Ingrese una unidad.</div>
+              <label class="form-label">Unidad de medida</label>
+              <select class="form-select" id="item-unidad" required>
+                <option value="">-- Seleccione --</option>
+                <optgroup label="Líquidos">
+                  <option value="ml">ml (mililitro)</option>
+                  <option value="l">l (litro)</option>
+                  <option value="gota">gota</option>
+                </optgroup>
+                <optgroup label="Sólidos / semisólidos">
+                  <option value="g">g (gramo)</option>
+                  <option value="kg">kg (kilogramo)</option>
+                  <option value="unidad">unidad</option>
+                  <option value="par">par</option>
+                  <option value="caja">caja</option>
+                  <option value="frasco">frasco</option>
+                  <option value="sobre">sobre</option>
+                </optgroup>
+              </select>
+              <div class="invalid-feedback">Seleccione una unidad válida.</div>
             </div>
             <div class="mb-3">
               <label class="form-label">Stock</label>
-              <input type="number" class="form-control" id="item-stock" min="0" step="0.01" required>
-              <div class="invalid-feedback">Debe ser un número mayor o igual a 0.</div>
+              <input type="number" class="form-control" id="item-stock" min="0" max="1000000" step="0.01" required>
+              <div class="invalid-feedback">Número entre 0 y 1 000 000.</div>
             </div>
             <div class="mb-3">
               <label class="form-label">Precio Unitario</label>
-              <input type="number" class="form-control" id="item-precio" min="0" step="0.01" required>
-              <div class="invalid-feedback">Debe ser un número mayor o igual a 0.</div>
+              <input type="number" class="form-control" id="item-precio" min="0" max="1000000" step="0.01" required>
+              <div class="invalid-feedback">Número entre 0 y 1 000 000.</div>
             </div>
           </form>
         </div>
@@ -84,8 +102,9 @@
   </div>
 
   <script src="../js/bootstrap.bundle.min.js"></script>
-    <script src="../js/api.js"></script>
-    <script src="../js/i18n.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/i18n.js"></script>
+  <script src="../js/confirm.js"></script>
   <script src="../js/layout.js"></script>
   <script src="../js/materiales.js"></script>
 </body>

@@ -48,7 +48,7 @@
               <div class="col-md-6 mb-3"><label class="form-label">Especialidad</label>
                 <input type="text" class="form-control" id="p-especialidad" required></div>
               <div class="col-md-4 mb-3"><label class="form-label">Horas/Sem</label>
-                <input type="number" class="form-control" id="p-horas" min="1" required></div>
+                <input type="number" class="form-control" id="p-horas" min="1" max="60" required></div>
               <div class="col-md-4 mb-3"><label class="form-label">DNI (11)</label>
                 <input type="text" class="form-control" id="p-dni" maxlength="11" required></div>
               <div class="col-md-4 mb-3"><label class="form-label">Teléfono</label>
@@ -78,6 +78,7 @@
     <script src="../js/api.js"></script>
     <script src="../js/i18n.js"></script>
   <script src="../js/layout.js"></script>
+  <script src="../js/confirm.js"></script>
   <script src="../js/personal.js"></script>
 </body>
 </html>

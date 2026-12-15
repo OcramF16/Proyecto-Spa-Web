@@ -12,6 +12,9 @@ const btnGuardar  = document.getElementById('btn-guardar');
 const divMensaje  = document.getElementById('mensaje');
 const modal       = new bootstrap.Modal(modalEl);
 
+const UNIDADES_VALIDAS = ['ml','l','gota','g','kg','unidad','par','caja','frasco','sobre'];
+const MAX_NUM = 1000000;
+
 async function cargar() {
   tabla.innerHTML = '';
   try {
@@ -58,6 +61,10 @@ function abrirEditar(id, items) {
   inputId.value = item.idmaterial;
   inputNombre.value = item.nombreMaterial;
   inputUnidad.value = item.unidad;
+  if (!UNIDADES_VALIDAS.includes(item.unidad)) {
+    // Si la unidad guardada no está en la lista, seleccionar el placeholder
+    inputUnidad.value = '';
+  }
   inputStock.value = item.stock;
   inputPrecio.value = item.precioUnidad;
   btnGuardar.disabled = false;
@@ -72,22 +79,21 @@ function validar() {
   let valido = true;
 
   const nombre = inputNombre.value.trim();
-  const nombreOk = nombre.length >= 2;
+  const nombreOk = nombre.length >= 2 && nombre.length <= 120;
   inputNombre.classList.toggle('is-invalid', !nombreOk && nombre.length > 0);
   if (!nombreOk) valido = false;
 
-  const unidad = inputUnidad.value.trim();
-  const unidadOk = unidad.length >= 1;
-  inputUnidad.classList.toggle('is-invalid', !unidadOk && unidad.length > 0);
+  const unidadOk = UNIDADES_VALIDAS.includes(inputUnidad.value);
+  inputUnidad.classList.toggle('is-invalid', !unidadOk && inputUnidad.value !== '');
   if (!unidadOk) valido = false;
 
   const stock = inputStock.value.trim();
-  const stockOk = stock !== '' && Number(stock) >= 0;
+  const stockOk = stock !== '' && Number(stock) >= 0 && Number(stock) <= MAX_NUM;
   inputStock.classList.toggle('is-invalid', !stockOk && stock.length > 0);
   if (!stockOk) valido = false;
 
   const precio = inputPrecio.value.trim();
-  const precioOk = precio !== '' && Number(precio) >= 0;
+  const precioOk = precio !== '' && Number(precio) >= 0 && Number(precio) <= MAX_NUM;
   inputPrecio.classList.toggle('is-invalid', !precioOk && precio.length > 0);
   if (!precioOk) valido = false;
 
@@ -107,7 +113,7 @@ btnGuardar.addEventListener('click', async function (e) {
   const id = inputId.value;
   const datos = {
     nombreMaterial: inputNombre.value.trim(),
-    unidad: inputUnidad.value.trim(),
+    unidad: inputUnidad.value,
     stock: Number(inputStock.value),
     precioUnidad: Number(inputPrecio.value)
   };
@@ -130,7 +136,7 @@ btnGuardar.addEventListener('click', async function (e) {
 });
 
 async function eliminar(id) {
-  if (!confirm('¿Eliminar este material?')) return;
+  if (!(await window.confirmar('¿Eliminar este material?', { claseSi: 'btn-danger', botonSi: 'Sí, eliminar' }))) return;
   try {
     await window.api('/api/materiales/' + id, { method: 'DELETE' });
     mostrarMensaje('Material eliminado correctamente.', 'success');

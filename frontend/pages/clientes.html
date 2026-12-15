@@ -21,7 +21,6 @@
             <button class="btn btn-outline-light w-100" id="btn-logout">Cerrar Sesión</button>
         </nav>
 
-        <!--Cabecera de la pagina-->
         <main class="flex-grow-1 p-4">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h2 data-i18n="clientes">Clientes</h2>
@@ -30,32 +29,29 @@
                 </button>
             </div>
             
-            <!--Mensajes de exito o error-->
             <div id="mensaje" class="alert d-none"></div>
 
-            <!--Tabla de clientes-->
             <div class="card shadow-sm">
                 <div class="card-body p-0">
-                    <table class="table table-hover mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th data-i18n="nombre">Nombre</th>
-                                <th data-i18n="dni">DNI</th>
-                                <th data-i18n="telefono">Teléfono</th>
-                                <th data-i18n="email">Email</th>
-                                <th class="text-end" data-i18n="acciones">Acciones</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tabla-clientes">
-                            <!--Las filas las generamos con JavaScript-->
-                        </tbody>
-                    </table>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th data-i18n="nombre">Nombre</th>
+                                    <th data-i18n="dni">DNI</th>
+                                    <th data-i18n="telefono">Teléfono</th>
+                                    <th data-i18n="email">Email</th>
+                                    <th class="text-end" data-i18n="acciones">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-clientes"></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </main>
     </div>
 
-    <!--======== Modal de Cliente ========-->
     <div class="modal fade" id="modal-cliente" tabindex="-1">
         <div class="modal-dialog">
             <div class="modal-content">
@@ -69,26 +65,28 @@
 
                         <div class="mb-3">
                             <label class="form-label">Nombre completo</label>
-                            <input type="text" class="form-control" id="cliente-nombre" required>
-                            <div class="invalid-feedback">Ingrese un nombre válido (solo letras y espacios).</div>
+                            <input type="text" class="form-control" id="cliente-nombre" required maxlength="80">
+                            <div class="invalid-feedback">Ingrese un nombre válido (solo letras y espacios, 2-80 caracteres).</div>
                         </div>
 
                         <div class="mb-3">
                             <label class="form-label">DNI (11 dígitos)</label>
                             <input type="text" class="form-control" id="cliente-dni" maxlength="11" required>
-                            <div class="invalid-feedback">El DNI debe tener exactamente 11 dígitos numéricos y cumplir el formato de Cuba</div>
+                            <div class="invalid-feedback">El DNI debe tener exactamente 11 dígitos numéricos.</div>
                         </div>
 
                         <div class="mb-3">
                             <label class="form-label">Teléfono</label>
-                            <input type="text" class="form-control" id="cliente-telefono">
-                            <div class="invalid-feedback">Teléfono inválido (solo números, mínimo 7, sin empezar en 0</div>
+                            <input type="text" class="form-control" id="cliente-telefono" maxlength="15"
+                                   placeholder="Ej: 76458912" inputmode="numeric">
+                            <div class="invalid-feedback">Teléfono inválido (7-15 dígitos, sin empezar por 0).</div>
                         </div>
 
                         <div class="mb-3">
                             <label class="form-label">Email</label>
-                            <input type="text" class="form-control" id="cliente-email" required>
-                            <div class="invalid-feedback">Ingrese un email válido.</div>
+                            <input type="text" class="form-control" id="cliente-email" required
+                                   placeholder="Ej: nombre@example.com">
+                            <div class="invalid-feedback">Ingrese un email válido (ej: nombre@example.com).</div>
                         </div>
 
                         <div id="form-error" class="alert alert-danger d-none"></div>

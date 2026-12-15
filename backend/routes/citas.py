@@ -129,6 +129,20 @@ def crear():
             error="Las citas de paquete se crean desde Ventas, no desde Citas."
         ), 400
 
+    # No se puede agendar en el pasado
+    if valores["fecha"] < date.today():
+        return jsonify(
+            error="No se puede agendar una cita en una fecha pasada.",
+            campos={"fecha": "Debe ser hoy o posterior."}
+        ), 400
+
+    # No se puede crear directa como realizada si es futura
+    if valores["estado"] == "realizada" and valores["fecha"] > date.today():
+        return jsonify(
+            error="No se puede marcar como realizada una cita futura.",
+            campos={"estado": "Solo citas de hoy o anteriores pueden estar realizadas."}
+        ), 400
+
     modelo = Cita(AdaptadorFlask())
     try:
         id_cita = modelo.insertar(
@@ -170,10 +184,32 @@ def actualizar(idcita):
     }
 
     # Una cita de paquete no puede desvincularse ni cambiar de tratamiento
-    # desde Citas; solo se gestionan sus estados y datos de agenda.
     combinados["idventa_paquete"] = actual["idventa_paquete"]
     if actual["idventa_paquete"] is not None:
         combinados["tratamiento_idtratamiento"] = actual["tratamiento_idtratamiento"]
+
+    # --- Validaciones de negocio ---
+
+    # 1) No se puede cambiar la fecha a una pasada
+    if "fecha" in valores and combinados["fecha"] < date.today():
+        return jsonify(
+            error="No se puede agendar una cita en una fecha pasada.",
+            campos={"fecha": "Debe ser hoy o posterior."}
+        ), 400
+
+    # 2) No se puede marcar como realizada si la fecha es futura
+    if combinados["estado"] == "realizada" and combinados["fecha"] > date.today():
+        return jsonify(
+            error="No se puede marcar como realizada una cita futura.",
+            campos={"estado": "Solo citas de hoy o anteriores pueden estar realizadas."}
+        ), 400
+
+    # 3) Una cita ya realizada no se puede revertir
+    if actual["estado"] == "realizada" and combinados["estado"] != "realizada":
+        return jsonify(
+            error="Una cita ya realizada no se puede revertir a otro estado.",
+            campos={"estado": "Debe permanecer como 'realizada'."}
+        ), 400
 
     modelo = Cita(AdaptadorFlask())
     try:
